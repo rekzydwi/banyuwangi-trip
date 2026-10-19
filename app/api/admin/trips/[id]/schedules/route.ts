@@ -1,0 +1,128 @@
+import { NextRequest, NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
+import { requireAdmin, formatAuthError } from "@/lib/auth";
+import { TripScheduleCreateSchema } from "@/lib/trip-validators";
+import { Prisma } from "@prisma/client";
+
+export async function POST(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    await requireAdmin();
+    const { id: tripId } = await params;
+
+    const body = await request.json();
+    const parsed = TripScheduleCreateSchema.safeParse({
+      ...body,
+      tripId,
+    });
+
+    if (!parsed.success) {
+      return NextResponse.json(
+        {
+          error: "Validasi jadwal trip gagal",
+          details: parsed.error.flatten().fieldErrors,
+        },
+        { status: 400 }
+      );
+    }
+
+    const trip = await prisma.trip.findUnique({
+      where: { id: tripId },
+      include: {
+        packageTiers: {
+          where: { isActive: true },
+        },
+      },
+    });
+
+    if (!trip) {
+      return NextResponse.json(
+        { error: "Paket trip tidak ditemukan" },
+        { status: 404 }
+      );
+    }
+
+    if (trip.packageTiers.length === 0) {
+      return NextResponse.json(
+        {
+          error:
+            "Paket trip ini belum memiliki variasi tier harga aktif. Tambahkan tier harga terlebih dahulu sebelum membuka jadwal.",
+        },
+        { status: 400 }
+      );
+    }
+
+    // Departure date must be after bookingCutoffAt
+    if (parsed.data.departureDate <= parsed.data.bookingCutoffAt) {
+      return NextResponse.json(
+        {
+          error:
+            "Batas waktu cutoff reservasi (bookingCutoffAt) harus sebelum waktu keberangkatan (departureDate)",
+        },
+        { status: 400 }
+      );
+    }
+
+    // Create schedule & schedule packages in a transaction
+    const schedule = await prisma.$transaction(async (tx) => {
+      const createdSchedule = await tx.tripSchedule.create({
+        data: {
+          tripId,
+          departureDate: parsed.data.departureDate,
+          returnDate: parsed.data.returnDate || null,
+          maxQuota: parsed.data.maxQuota,
+          bookedCount: 0,
+          heldCount: 0,
+          bookingCutoffAt: parsed.data.bookingCutoffAt,
+          allowLastMinute: parsed.data.allowLastMinute,
+          requiresApprovalIfLastMinute: parsed.data.requiresApprovalIfLastMinute,
+          status: parsed.data.status,
+          notes: parsed.data.notes || null,
+        },
+      });
+
+      // Map tier overrides if provided, or default to all active tiers
+      const overridesMap = new Map(
+        parsed.data.packages?.map((p) => [p.packageTierId, p]) ?? []
+      );
+
+      const schedulePackagesData = trip.packageTiers.map((tier) => {
+        const override = overridesMap.get(tier.id);
+        return {
+          scheduleId: createdSchedule.id,
+          packageTierId: tier.id,
+          priceOverride: override?.priceOverride
+            ? new Prisma.Decimal(override.priceOverride)
+            : null,
+          isAvailable: override?.isAvailable ?? true,
+        };
+      });
+
+      await tx.tripSchedulePackage.createMany({
+        data: schedulePackagesData,
+      });
+
+      return tx.tripSchedule.findUnique({
+        where: { id: createdSchedule.id },
+        include: {
+          schedulePackages: {
+            include: { packageTier: true },
+          },
+        },
+      });
+    });
+
+    return NextResponse.json(
+      { message: "Jadwal keberangkatan berhasil dibuat", data: schedule },
+      { status: 201 }
+    );
+  } catch (error) {
+    const authErr = formatAuthError(error);
+    return NextResponse.json(
+      { error: authErr.message },
+      { status: authErr.status }
+    );
+  }
+}
