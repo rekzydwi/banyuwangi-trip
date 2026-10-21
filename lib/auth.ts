@@ -8,7 +8,7 @@ export interface SessionUser {
   id: string;
   email: string;
   name: string;
-  role: "ADMIN" | "OWNER" | "BUYER";
+  role: "ADMIN" | "BUYER";
   phone?: string | null;
   profileImage?: string | null;
   isSuspended: boolean;
@@ -42,7 +42,7 @@ export async function getCurrentUser(): Promise<SessionUser | null> {
       id: user.id,
       email: user.email,
       name: user.name,
-      role: user.role as "ADMIN" | "OWNER" | "BUYER",
+      role: user.role as "ADMIN" | "BUYER",
       phone: user.phone,
       profileImage: user.profileImage,
       isSuspended: user.isSuspended,

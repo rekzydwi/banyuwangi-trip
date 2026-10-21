@@ -24,7 +24,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Verify signature
+    // Verify signature strictly across all environments (no bypass)
     const isValidSignature = verifyMidtransSignature({
       order_id: orderId,
       status_code: statusCode,
@@ -34,24 +34,27 @@ export async function POST(request: NextRequest) {
 
     if (!isValidSignature) {
       console.warn(`[Midtrans Webhook] Signature tidak valid untuk order: ${orderId}`);
-      // In sandbox/development, log warning but continue if testing mock
-      if (process.env.NODE_ENV === "production") {
-        return NextResponse.json(
-          { error: "Signature tidak valid" },
-          { status: 403 }
-        );
-      }
+      return NextResponse.json(
+        { error: "Signature webhook tidak valid" },
+        { status: 403 }
+      );
     }
 
     const numericAmount = parseFloat(grossAmount);
+    if (isNaN(numericAmount) || numericAmount <= 0) {
+      return NextResponse.json(
+        { error: "Nilai gross_amount tidak valid" },
+        { status: 400 }
+      );
+    }
 
-    // Process status
+    // Process transaction status
     if (
       transactionStatus === "settlement" ||
       (transactionStatus === "capture" && fraudStatus === "accept")
     ) {
       // Payment Successful
-      await confirmTripPayment({
+      const result = await confirmTripPayment({
         midtransOrderId: orderId,
         midtransTransactionId: transactionId,
         grossAmount: numericAmount,
@@ -59,7 +62,21 @@ export async function POST(request: NextRequest) {
         rawWebhook: body as Prisma.InputJsonValue,
       });
 
-      console.log(`[Midtrans Webhook] Pembayaran sukses untuk order ${orderId}`);
+      console.log(
+        `[Midtrans Webhook] Pembayaran sukses untuk order ${orderId} (alreadyProcessed: ${result.alreadyProcessed})`
+      );
+    } else if (transactionStatus === "capture" && fraudStatus === "challenge") {
+      // Challenged by fraud system
+      await prisma.tripPayment.updateMany({
+        where: { midtransOrderId: orderId },
+        data: {
+          status: "PENDING",
+          fraudStatus: "challenge",
+          midtransTransactionId: transactionId,
+          rawWebhook: body as Prisma.InputJsonValue,
+        },
+      });
+      console.log(`[Midtrans Webhook] Pembayaran challenge untuk order ${orderId}`);
     } else if (
       transactionStatus === "cancel" ||
       transactionStatus === "deny" ||
@@ -78,14 +95,24 @@ export async function POST(request: NextRequest) {
       });
 
       console.log(`[Midtrans Webhook] Pembayaran ${newStatus} untuk order ${orderId}`);
+    } else if (transactionStatus === "pending") {
+      // Waiting for buyer action
+      await prisma.tripPayment.updateMany({
+        where: { midtransOrderId: orderId },
+        data: {
+          midtransTransactionId: transactionId,
+          rawWebhook: body as Prisma.InputJsonValue,
+        },
+      });
     }
 
     return NextResponse.json({ status: "ok" });
   } catch (error) {
     console.error("[Midtrans Webhook Error]:", error);
-    return NextResponse.json(
-      { error: "Internal Server Error saat memproses notifikasi pembayaran" },
-      { status: 500 }
-    );
+    const message =
+      error instanceof Error
+        ? error.message
+        : "Terjadi kesalahan saat memproses notifikasi pembayaran";
+    return NextResponse.json({ error: message }, { status: 400 });
   }
 }

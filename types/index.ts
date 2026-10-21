@@ -1,10 +1,4 @@
 import type {
-  Property,
-  PropertyImage,
-  Room,
-  RoomImage,
-  PropertyStatus,
-  BookingStatus,
   Role,
   Trip,
   TripImage,
@@ -28,12 +22,6 @@ import type {
 } from "@prisma/client";
 
 export type {
-  Property,
-  PropertyImage,
-  Room,
-  RoomImage,
-  PropertyStatus,
-  BookingStatus,
   Role,
   Trip,
   TripImage,

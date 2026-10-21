@@ -30,7 +30,10 @@ export async function createTripBooking(
   options?: CreateBookingOptions
 ) {
   return await prisma.$transaction(async (tx) => {
-    // 1. Fetch Trip
+    // 1. Pessimistic row locking on schedule in PostgreSQL to serialize concurrent checkouts
+    await tx.$queryRaw`SELECT id FROM "TripSchedule" WHERE id = ${input.scheduleId} FOR UPDATE`;
+
+    // 2. Fetch Trip
     const trip = await tx.trip.findUnique({
       where: { id: input.tripId },
     });
@@ -43,7 +46,7 @@ export async function createTripBooking(
       throw new Error("Paket wisata trip belum dibuka untuk pemesanan publik");
     }
 
-    // 2. Fetch Schedule along with Package Tiers
+    // 3. Fetch Schedule along with Package Tiers (reading fresh committed state)
     const schedule = await tx.tripSchedule.findUnique({
       where: { id: input.scheduleId },
       include: {
@@ -328,6 +331,16 @@ export async function confirmTripPayment(options: ConfirmPaymentOptions) {
       );
     }
 
+    // Verify gross_amount matches the recorded payment amount
+    const expectedAmount = Math.round(Number(payment.amount));
+    const receivedAmount = Math.round(options.grossAmount);
+
+    if (expectedAmount !== receivedAmount) {
+      throw new Error(
+        `Nominal pembayaran tidak sesuai tagihan. Diharapkan: Rp${expectedAmount}, diterima: Rp${receivedAmount}`
+      );
+    }
+
     if (payment.status === "SUCCESS") {
       return { payment, alreadyProcessed: true };
     }
@@ -335,6 +348,68 @@ export async function confirmTripPayment(options: ConfirmPaymentOptions) {
     const booking = payment.booking;
     const schedule = booking.schedule;
     const now = options.paidAt ?? new Date();
+
+    // Special handling for inactive bookings (EXPIRED or CANCELLED)
+    if (booking.status === "EXPIRED" || booking.status === "CANCELLED") {
+      const updatedPayment = await tx.tripPayment.update({
+        where: { id: payment.id },
+        data: {
+          status: "SUCCESS",
+          midtransTransactionId:
+            options.midtransTransactionId ?? payment.midtransTransactionId,
+          paymentMethod: options.paymentMethod ?? payment.paymentMethod,
+          paidAt: now,
+          ...(options.rawWebhook !== undefined
+            ? { rawWebhook: options.rawWebhook }
+            : {}),
+        },
+      });
+
+      const newPaidAmount = Number(booking.paidAmount) + options.grossAmount;
+      const isFullyPaid = newPaidAmount >= Number(booking.totalAmount);
+      const newPaymentStatus = isFullyPaid ? "FULLY_PAID" : "PARTIALLY_PAID";
+
+      const updatedBooking = await tx.tripBooking.update({
+        where: { id: booking.id },
+        data: {
+          paidAmount: new Prisma.Decimal(newPaidAmount),
+          paymentStatus: newPaymentStatus,
+        },
+      });
+
+      const refundReason = `Pembayaran Rp${receivedAmount} diterima setelah pemesanan ${
+        booking.status === "EXPIRED" ? "kedaluwarsa" : "dibatalkan"
+      }. Kursi tidak dialokasikan untuk mencegah overbooking. Memerlukan tindak lanjut admin untuk alokasi ulang atau refund.`;
+
+      const existingRefund = await tx.tripRefund.findFirst({
+        where: { paymentId: payment.id },
+      });
+
+      let createdRefund = existingRefund;
+      if (!existingRefund) {
+        createdRefund = await tx.tripRefund.create({
+          data: {
+            bookingId: booking.id,
+            paymentId: payment.id,
+            requestedAmount: new Prisma.Decimal(options.grossAmount),
+            status: "REQUESTED",
+            reason: refundReason,
+            adminNotes: `Notifikasi pembayaran masuk pada ${now.toISOString()} untuk pemesanan berstatus ${booking.status}.`,
+            requestedById: booking.buyerId,
+            requestedAt: now,
+          },
+        });
+      }
+
+      return {
+        payment: updatedPayment,
+        booking: updatedBooking,
+        refund: createdRefund,
+        alreadyProcessed: false,
+        requiresAdminAttention: true,
+        message: refundReason,
+      };
+    }
 
     // 2. Update Payment record
     const updatedPayment = await tx.tripPayment.update({
@@ -416,9 +491,35 @@ export interface CancelBookingOptions {
   isAdmin?: boolean;
 }
 
+export function getWibCalendarDayDiff(departureDate: Date, currentDate: Date): number {
+  const formatter = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Jakarta",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  });
+
+  const depParts = formatter.format(new Date(departureDate));
+  const curParts = formatter.format(new Date(currentDate));
+
+  const depUtc = Date.UTC(
+    parseInt(depParts.slice(0, 4), 10),
+    parseInt(depParts.slice(5, 7), 10) - 1,
+    parseInt(depParts.slice(8, 10), 10)
+  );
+  const curUtc = Date.UTC(
+    parseInt(curParts.slice(0, 4), 10),
+    parseInt(curParts.slice(5, 7), 10) - 1,
+    parseInt(curParts.slice(8, 10), 10)
+  );
+
+  return Math.round((depUtc - curUtc) / (1000 * 60 * 60 * 24));
+}
+
 export function calculateTripRefundAmount(
   booking: {
     isDeposit: boolean;
+    depositAmount?: Prisma.Decimal | number;
     paidAmount: Prisma.Decimal | number;
     departureDateSnapshot: Date;
   },
@@ -430,9 +531,10 @@ export function calculateTripRefundAmount(
   daysRemaining: number;
   explanation: string;
 } {
-  const depTime = new Date(booking.departureDateSnapshot).getTime();
-  const nowTime = currentDate.getTime();
-  const diffDays = Math.floor((depTime - nowTime) / (1000 * 60 * 60 * 24));
+  const diffDays = getWibCalendarDayDiff(
+    booking.departureDateSnapshot,
+    currentDate
+  );
   const paid = Number(booking.paidAmount);
 
   if (paid <= 0) {
@@ -445,8 +547,26 @@ export function calculateTripRefundAmount(
     };
   }
 
-  // Aturan Proyek: DP tidak dapat dikembalikan
-  if (booking.isDeposit) {
+  // Sudah lewat hari keberangkatan
+  if (diffDays < 0) {
+    return {
+      isEligible: false,
+      refundPercentage: 0,
+      refundAmount: 0,
+      daysRemaining: diffDays,
+      explanation:
+        "Jadwal keberangkatan telah berlalu. Tidak ada pengembalian dana.",
+    };
+  }
+
+  // Pisahkan nominal DP (non-refundable) dan pembayaran tambahan (pelunasan)
+  const deposit = booking.isDeposit
+    ? Number(booking.depositAmount ?? paid)
+    : 0;
+  const refundableBase = Math.max(0, paid - deposit);
+
+  // Jika pemesanan DP dan pembeli baru membayar DP (belum ada pembayaran melebihi DP)
+  if (booking.isDeposit && refundableBase <= 0) {
     return {
       isEligible: false,
       refundPercentage: 0,
@@ -457,37 +577,38 @@ export function calculateTripRefundAmount(
     };
   }
 
-  // Pembayaran penuh
-  if (diffDays >= 10) {
-    // Sebelum H-10: 100%
-    return {
-      isEligible: true,
-      refundPercentage: 100,
-      refundAmount: paid,
-      daysRemaining: diffDays,
-      explanation: `Pembatalan dilakukan ${diffDays} hari sebelum keberangkatan (sebelum H-10). Memenuhi syarat pengembalian dana 100%.`,
-    };
-  } else if (diffDays >= 0) {
-    // Pada atau setelah H-10: 50%
-    const half = Math.round(paid * 0.5);
-    return {
-      isEligible: true,
-      refundPercentage: 50,
-      refundAmount: half,
-      daysRemaining: diffDays,
-      explanation: `Pembatalan dilakukan ${diffDays} hari sebelum keberangkatan (H-10 atau kurang). Memenuhi syarat pengembalian dana 50%.`,
-    };
-  } else {
-    // Sudah lewat hari keberangkatan
-    return {
-      isEligible: false,
-      refundPercentage: 0,
-      refundAmount: 0,
-      daysRemaining: diffDays,
-      explanation:
-        "Jadwal keberangkatan telah berlalu. Tidak ada pengembalian dana.",
-    };
-  }
+  // Tentukan persentase refund untuk dana yang memenuhi syarat refund
+  const percentage = diffDays >= 10 ? 100 : 50;
+
+  // Untuk pemesanan DP yang sudah melunasi: refund dihitung dari porsi pelunasan (refundableBase)
+  // Untuk pemesanan pembayaran penuh: refund dihitung dari total pembayaran (paid)
+  const baseToRefund = booking.isDeposit ? refundableBase : paid;
+  const calculatedRefund = Math.min(
+    baseToRefund,
+    Math.round(baseToRefund * (percentage / 100))
+  );
+
+  const explanation = booking.isDeposit
+    ? `Pembatalan dilakukan ${diffDays} hari sebelum keberangkatan (${
+        diffDays >= 10 ? "sebelum H-10" : "H-10 atau kurang"
+      }). Uang muka (DP Rp${deposit.toLocaleString(
+        "id-ID"
+      )}) bersifat non-refundable. Dana pelunasan (Rp${refundableBase.toLocaleString(
+        "id-ID"
+      )}) berhak atas pengembalian ${percentage}% (Rp${calculatedRefund.toLocaleString(
+        "id-ID"
+      )}).`
+    : `Pembatalan dilakukan ${diffDays} hari sebelum keberangkatan (${
+        diffDays >= 10 ? "sebelum H-10" : "H-10 atau kurang"
+      }). Memenuhi syarat pengembalian dana ${percentage}%.`;
+
+  return {
+    isEligible: calculatedRefund > 0,
+    refundPercentage: percentage,
+    refundAmount: calculatedRefund,
+    daysRemaining: diffDays,
+    explanation,
+  };
 }
 
 export async function cancelTripBooking(options: CancelBookingOptions) {
@@ -708,11 +829,27 @@ export async function cleanupExpiredPendingReservations() {
   for (const b of expiredBookings) {
     try {
       await prisma.$transaction(async (tx) => {
+        // Re-read booking within transaction to ensure idempotency and prevent double decrements
+        const currentBooking = await tx.tripBooking.findUnique({
+          where: { id: b.id },
+          select: { id: true, status: true, seatsHeld: true },
+        });
+
+        if (
+          !currentBooking ||
+          currentBooking.status !== "PENDING_PAYMENT" ||
+          currentBooking.seatsHeld <= 0
+        ) {
+          return;
+        }
+
+        const seatsToRelease = currentBooking.seatsHeld;
+
         await tx.tripSchedule.update({
           where: { id: b.scheduleId },
           data: {
             heldCount: {
-              decrement: b.seatsHeld,
+              decrement: seatsToRelease,
             },
           },
         });
@@ -722,6 +859,17 @@ export async function cleanupExpiredPendingReservations() {
           data: {
             status: "EXPIRED",
             seatsHeld: 0,
+          },
+        });
+
+        // Expire any pending payment records for this booking
+        await tx.tripPayment.updateMany({
+          where: {
+            bookingId: b.id,
+            status: "PENDING",
+          },
+          data: {
+            status: "EXPIRED",
           },
         });
       });
