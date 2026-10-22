@@ -3,7 +3,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { connection } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { getCurrentUser } from "@/lib/auth";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { SearchBar } from "@/components/SearchBar";
@@ -138,15 +137,12 @@ async function getFeaturedTrips(): Promise<TripCardData[]> {
 
 export default async function HomePage() {
   await connection();
-  const [user, trips] = await Promise.all([
-    getCurrentUser().catch(() => null),
-    getFeaturedTrips(),
-  ]);
+  const trips = await getFeaturedTrips();
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50/50 text-slate-800">
       {/* 1. Header / Navbar */}
-      <Navbar user={user} />
+      <Navbar />
 
       {/* 2. Hero Section */}
       <section className="relative w-full min-h-[520px] md:min-h-[580px] flex items-center justify-center overflow-hidden bg-slate-900">

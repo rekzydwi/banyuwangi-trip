@@ -2,7 +2,7 @@ import { cookies } from "next/headers";
 import { prisma } from "./prisma";
 import { verifyJwt } from "./auth/jwt";
 
-const AUTH_COOKIE_NAME = "homestay-auth-token";
+const AUTH_COOKIE_NAME = "banyuwangi-trip-auth";
 
 export interface SessionUser {
   id: string;
