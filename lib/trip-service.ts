@@ -881,3 +881,267 @@ export async function cleanupExpiredPendingReservations() {
 
   return { expiredBookingsCount: expiredBookings.length, releasedCount };
 }
+
+// =============================================================================
+// 6. Public Catalog: Fetch Published Trip Detail by Slug
+// =============================================================================
+
+export interface TripDetailImageItem {
+  id: string;
+  imageUrl: string;
+  altText: string | null;
+  caption: string | null;
+  sortOrder: number;
+  isPrimary: boolean;
+}
+
+export interface TripDetailItineraryItem {
+  id: string;
+  dayNumber: number;
+  timeSlot: string | null;
+  title: string;
+  description: string | null;
+  locationName: string | null;
+  sortOrder: number;
+}
+
+export interface TripDetailTierItem {
+  id: string;
+  name: string;
+  description: string | null;
+  pricingType: "PER_PERSON" | "PER_GROUP";
+  basePrice: number;
+  minParticipants: number;
+  maxParticipants: number | null;
+  seatsPerUnit: number;
+  facilities: string[];
+  sortOrder: number;
+}
+
+export interface TripDetailSchedulePackageItem {
+  schedulePackageId: string;
+  packageTierId: string;
+  tierName: string;
+  pricingType: "PER_PERSON" | "PER_GROUP";
+  effectivePrice: number;
+  basePrice: number;
+  priceOverride: number | null;
+  minParticipants: number;
+  maxParticipants: number | null;
+  seatsPerUnit: number;
+  facilities: string[];
+}
+
+export interface TripDetailScheduleItem {
+  id: string;
+  departureDate: string;
+  returnDate: string | null;
+  maxQuota: number;
+  bookedCount: number;
+  heldCount: number;
+  availableSeats: number;
+  bookingCutoffAt: string;
+  isPastCutoff: boolean;
+  allowLastMinute: boolean;
+  requiresApprovalIfLastMinute: boolean;
+  isBookable: boolean;
+  notes: string | null;
+  packages: TripDetailSchedulePackageItem[];
+}
+
+export interface TripDetailData {
+  id: string;
+  slug: string;
+  title: string;
+  tagline: string | null;
+  description: string;
+  category: string;
+  durationDays: number;
+  durationNights: number;
+  durationLabel: string;
+  meetingPointName: string;
+  meetingPointAddress: string;
+  meetingPointLat: number | null;
+  meetingPointLng: number | null;
+  includes: string[];
+  excludes: string[];
+  highlights: string[];
+  termsAndConditions: string | null;
+  cancellationPolicy: string | null;
+  coverImage: string;
+  rating: number;
+  reviewCount: number;
+  seoTitle: string | null;
+  seoDescription: string | null;
+  images: TripDetailImageItem[];
+  itineraries: TripDetailItineraryItem[];
+  packageTiers: TripDetailTierItem[];
+  schedules: TripDetailScheduleItem[];
+  createdAt: string;
+}
+
+export async function getPublishedTripBySlug(
+  slug: string,
+  options?: { incrementView?: boolean }
+): Promise<TripDetailData | null> {
+  const normalizedSlug = slug?.trim();
+  if (!normalizedSlug) return null;
+
+  const trip = await prisma.trip.findUnique({
+    where: { slug: normalizedSlug },
+    include: {
+      images: {
+        orderBy: { sortOrder: "asc" },
+      },
+      itineraries: {
+        orderBy: [{ dayNumber: "asc" }, { sortOrder: "asc" }],
+      },
+      packageTiers: {
+        where: { isActive: true },
+        orderBy: { sortOrder: "asc" },
+      },
+      schedules: {
+        where: {
+          status: "OPEN",
+          departureDate: { gte: new Date() },
+        },
+        orderBy: { departureDate: "asc" },
+        include: {
+          schedulePackages: {
+            where: { isAvailable: true },
+            include: {
+              packageTier: {
+                select: {
+                  id: true,
+                  name: true,
+                  pricingType: true,
+                  basePrice: true,
+                  minParticipants: true,
+                  maxParticipants: true,
+                  seatsPerUnit: true,
+                  facilities: true,
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+  });
+
+  if (!trip || trip.status !== "PUBLISHED") {
+    return null;
+  }
+
+  if (options?.incrementView !== false) {
+    prisma.trip
+      .update({
+        where: { id: trip.id },
+        data: { viewCount: { increment: 1 } },
+      })
+      .catch((err) => console.error("[increment viewCount error]:", err));
+  }
+
+  const now = new Date();
+
+  const formattedSchedules: TripDetailScheduleItem[] = trip.schedules.map((s) => {
+    const remainingQuota = Math.max(0, s.maxQuota - (s.bookedCount + s.heldCount));
+    const cutoff = new Date(s.bookingCutoffAt);
+    const isPastCutoff = now > cutoff;
+
+    return {
+      id: s.id,
+      departureDate: s.departureDate.toISOString(),
+      returnDate: s.returnDate ? s.returnDate.toISOString() : null,
+      maxQuota: s.maxQuota,
+      bookedCount: s.bookedCount,
+      heldCount: s.heldCount,
+      availableSeats: remainingQuota,
+      bookingCutoffAt: s.bookingCutoffAt.toISOString(),
+      isPastCutoff,
+      allowLastMinute: s.allowLastMinute,
+      requiresApprovalIfLastMinute: s.requiresApprovalIfLastMinute,
+      isBookable: remainingQuota > 0 && (!isPastCutoff || s.allowLastMinute),
+      notes: s.notes,
+      packages: s.schedulePackages.map((sp) => ({
+        schedulePackageId: sp.id,
+        packageTierId: sp.packageTierId,
+        tierName: sp.packageTier.name,
+        pricingType: sp.packageTier.pricingType as "PER_PERSON" | "PER_GROUP",
+        effectivePrice:
+          sp.priceOverride !== null
+            ? Number(sp.priceOverride)
+            : Number(sp.packageTier.basePrice),
+        basePrice: Number(sp.packageTier.basePrice),
+        priceOverride: sp.priceOverride ? Number(sp.priceOverride) : null,
+        minParticipants: sp.packageTier.minParticipants,
+        maxParticipants: sp.packageTier.maxParticipants,
+        seatsPerUnit: sp.packageTier.seatsPerUnit,
+        facilities: sp.packageTier.facilities,
+      })),
+    };
+  });
+
+  const formattedTiers: TripDetailTierItem[] = trip.packageTiers.map((tier) => ({
+    id: tier.id,
+    name: tier.name,
+    description: tier.description,
+    pricingType: tier.pricingType as "PER_PERSON" | "PER_GROUP",
+    basePrice: Number(tier.basePrice),
+    minParticipants: tier.minParticipants,
+    maxParticipants: tier.maxParticipants,
+    seatsPerUnit: tier.seatsPerUnit,
+    facilities: tier.facilities,
+    sortOrder: tier.sortOrder,
+  }));
+
+  const formattedImages: TripDetailImageItem[] = trip.images.map((img) => ({
+    id: img.id,
+    imageUrl: img.imageUrl,
+    altText: img.altText,
+    caption: img.caption,
+    sortOrder: img.sortOrder,
+    isPrimary: img.isPrimary,
+  }));
+
+  const formattedItineraries: TripDetailItineraryItem[] = trip.itineraries.map((it) => ({
+    id: it.id,
+    dayNumber: it.dayNumber,
+    timeSlot: it.timeSlot,
+    title: it.title,
+    description: it.description,
+    locationName: it.locationName,
+    sortOrder: it.sortOrder,
+  }));
+
+  return {
+    id: trip.id,
+    slug: trip.slug,
+    title: trip.title,
+    tagline: trip.tagline,
+    description: trip.description,
+    category: trip.category,
+    durationDays: trip.durationDays,
+    durationNights: trip.durationNights,
+    durationLabel: trip.durationLabel,
+    meetingPointName: trip.meetingPointName,
+    meetingPointAddress: trip.meetingPointAddress,
+    meetingPointLat: trip.meetingPointLat ? Number(trip.meetingPointLat) : null,
+    meetingPointLng: trip.meetingPointLng ? Number(trip.meetingPointLng) : null,
+    includes: trip.includes,
+    excludes: trip.excludes,
+    highlights: trip.highlights,
+    termsAndConditions: trip.termsAndConditions,
+    cancellationPolicy: trip.cancellationPolicy,
+    coverImage: trip.coverImage,
+    rating: trip.rating,
+    reviewCount: trip.reviewCount,
+    seoTitle: trip.seoTitle,
+    seoDescription: trip.seoDescription,
+    images: formattedImages,
+    itineraries: formattedItineraries,
+    packageTiers: formattedTiers,
+    schedules: formattedSchedules,
+    createdAt: trip.createdAt.toISOString(),
+  };
+}
