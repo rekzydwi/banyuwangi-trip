@@ -980,12 +980,53 @@ export interface TripDetailData {
   createdAt: string;
 }
 
+export interface TripMetadataResult {
+  id: string;
+  title: string;
+  slug: string;
+  tagline: string | null;
+  description: string;
+  coverImage: string;
+  seoTitle: string | null;
+  seoDescription: string | null;
+}
+
+/**
+ * Mengambil ringkasan metadata SEO paket wisata tanpa menyertakan jadwal
+ * atau mengevaluasi tanggal runtime (new Date()). Aman untuk prerendering Next.js.
+ */
+export async function getPublishedTripMetadata(
+  slug: string
+): Promise<TripMetadataResult | null> {
+  const normalizedSlug = slug?.trim();
+  if (!normalizedSlug) return null;
+
+  return prisma.trip.findFirst({
+    where: {
+      slug: normalizedSlug,
+      status: "PUBLISHED",
+    },
+    select: {
+      id: true,
+      title: true,
+      slug: true,
+      tagline: true,
+      description: true,
+      coverImage: true,
+      seoTitle: true,
+      seoDescription: true,
+    },
+  });
+}
+
 export async function getPublishedTripBySlug(
   slug: string,
   options?: { incrementView?: boolean }
 ): Promise<TripDetailData | null> {
   const normalizedSlug = slug?.trim();
   if (!normalizedSlug) return null;
+
+  const now = new Date();
 
   const trip = await prisma.trip.findUnique({
     where: { slug: normalizedSlug },
@@ -1003,7 +1044,7 @@ export async function getPublishedTripBySlug(
       schedules: {
         where: {
           status: "OPEN",
-          departureDate: { gte: new Date() },
+          departureDate: { gte: now },
         },
         orderBy: { departureDate: "asc" },
         include: {
@@ -1034,15 +1075,15 @@ export async function getPublishedTripBySlug(
   }
 
   if (options?.incrementView !== false) {
-    prisma.trip
-      .update({
+    try {
+      await prisma.trip.update({
         where: { id: trip.id },
         data: { viewCount: { increment: 1 } },
-      })
-      .catch((err) => console.error("[increment viewCount error]:", err));
+      });
+    } catch (err) {
+      console.error(`[TripService] Gagal memperbarui viewCount untuk ${trip.id}:`, err);
+    }
   }
-
-  const now = new Date();
 
   const formattedSchedules: TripDetailScheduleItem[] = trip.schedules.map((s) => {
     const remainingQuota = Math.max(0, s.maxQuota - (s.bookedCount + s.heldCount));

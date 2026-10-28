@@ -40,6 +40,16 @@ export async function GET(request: NextRequest) {
         skip: (page - 1) * perPage,
         take: perPage,
         include: {
+          packageTiers: {
+            where: { isActive: true },
+            orderBy: { basePrice: "asc" },
+            select: {
+              id: true,
+              name: true,
+              basePrice: true,
+              pricingType: true,
+            },
+          },
           _count: {
             select: {
               packageTiers: true,

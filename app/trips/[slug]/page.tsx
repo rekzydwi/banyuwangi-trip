@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
-import { getPublishedTripBySlug } from "@/lib/trip-service";
+import {
+  getPublishedTripBySlug,
+  getPublishedTripMetadata,
+} from "@/lib/trip-service";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { TripGallery } from "@/components/trip-detail/TripGallery";
@@ -9,15 +12,13 @@ import { TripItinerary } from "@/components/trip-detail/TripItinerary";
 import { TripBookingWidget } from "@/components/trip-detail/TripBookingWidget";
 import { formatIDR } from "@/lib/currency";
 
-export const instant = false;
-
 interface PageProps {
   params: Promise<{ slug: string }>;
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
-  const trip = await getPublishedTripBySlug(slug, { incrementView: false });
+  const trip = await getPublishedTripMetadata(slug);
 
   if (!trip) {
     return {
