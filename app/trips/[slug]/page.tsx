@@ -11,6 +11,7 @@ import { TripGallery } from "@/components/trip-detail/TripGallery";
 import { TripItinerary } from "@/components/trip-detail/TripItinerary";
 import { TripBookingWidget } from "@/components/trip-detail/TripBookingWidget";
 import { formatIDR } from "@/lib/currency";
+import { getPublishedArticles, type TransformedArticle } from "@/lib/article-db";
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -101,6 +102,24 @@ export default async function TripDetailPage({ params }: PageProps) {
     trip.meetingPointLat && trip.meetingPointLng
       ? `https://www.google.com/maps/search/?api=1&query=${trip.meetingPointLat},${trip.meetingPointLng}`
       : null;
+
+  // Rekomendasi Artikel Terkait Berdasarkan Kategori / Destinasi Trip
+  let relatedArticles: TransformedArticle[] = [];
+  try {
+    const queryTerm = trip.category || trip.title.split(" ")[0] || "Banyuwangi";
+    const articlesRes = await getPublishedArticles({
+      search: queryTerm,
+      perPage: 3,
+    });
+    relatedArticles = articlesRes.articles.slice(0, 3);
+    // Jika tidak ada artikel spesifik kategori, fallback ambil artikel published terbaru
+    if (relatedArticles.length === 0) {
+      const fallbackRes = await getPublishedArticles({ perPage: 3 });
+      relatedArticles = fallbackRes.articles.slice(0, 3);
+    }
+  } catch (err) {
+    console.error("Gagal memuat artikel terkait trip:", err);
+  }
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 text-slate-800">
@@ -437,6 +456,79 @@ export default async function TripDetailPage({ params }: PageProps) {
             />
           </div>
         </div>
+
+        {/* ══════════════════════════════════════════════════════════
+            SECTION: PANDUAN & ARTIKEL WISATA TERKAIT
+        ══════════════════════════════════════════════════════════ */}
+        {relatedArticles.length > 0 && (
+          <section className="mt-12 sm:mt-16 pt-10 sm:pt-12 border-t border-slate-200">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6 sm:mb-8">
+              <div>
+                <span className="text-xs font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-md border border-emerald-200">
+                  Panduan Perjalanan
+                </span>
+                <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight mt-2">
+                  Artikel & Tips Wisata Terkait
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-500 mt-1 max-w-xl">
+                  Pelajari panduan rute, persiapan fisik, dan rekomendasi aktivitas terbaik sebelum memulai perjalanan Anda.
+                </p>
+              </div>
+              <Link
+                href="/artikel"
+                className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-emerald-700 hover:text-emerald-800 shrink-0 transition"
+              >
+                <span>Lihat Semua Artikel</span>
+                <span aria-hidden="true">→</span>
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {relatedArticles.map((art) => (
+                <Link
+                  key={art.id}
+                  href={`/artikel/${art.slug}`}
+                  className="group flex flex-col bg-white rounded-2xl border border-slate-200/90 overflow-hidden shadow-2xs hover:shadow-md hover:border-emerald-300 transition duration-200"
+                >
+                  <div className="relative aspect-16/10 overflow-hidden bg-slate-100">
+                    <img
+                      src={art.coverImage || "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1200&q=80"}
+                      alt={art.coverImageAlt || art.title}
+                      className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
+                      loading="lazy"
+                    />
+                    <div className="absolute top-3 left-3">
+                      <span className="px-2.5 py-1 rounded-lg bg-white/90 backdrop-blur-xs text-[11px] font-bold text-slate-800 shadow-2xs">
+                        {art.category}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="p-5 flex-1 flex flex-col justify-between space-y-3">
+                    <div className="space-y-2">
+                      <div className="flex items-center gap-2 text-[11px] text-slate-400 font-medium">
+                        <span>{art.date}</span>
+                        <span>•</span>
+                        <span>{art.readTime}</span>
+                      </div>
+                      <h3 className="font-extrabold text-sm sm:text-base text-slate-900 group-hover:text-emerald-700 transition line-clamp-2 leading-snug">
+                        {art.title}
+                      </h3>
+                      <p className="text-xs text-slate-500 line-clamp-2 leading-relaxed">
+                        {art.excerpt}
+                      </p>
+                    </div>
+
+                    <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-emerald-700 group-hover:text-emerald-800">
+                      <span>Baca Panduan</span>
+                      <span className="transform group-hover:translate-x-1 transition duration-150">→</span>
+                    </div>
+                  </div>
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
       </main>
 
       <Footer />

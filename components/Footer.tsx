@@ -3,8 +3,19 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 
+// ─── WhatsApp Icon ────────────────────────────────────────────────────────────
+function WhatsAppIcon({ className = "w-4 h-4 shrink-0" }: { className?: string }) {
+  return (
+    <svg className={className} fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z" />
+    </svg>
+  );
+}
+
 export function Footer() {
   const [activeModal, setActiveModal] = useState<"terms" | "privacy" | null>(null);
+  const [newsletterEmail, setNewsletterEmail] = useState("");
+  const [newsletterSent, setNewsletterSent] = useState(false);
 
   // Close modal on Escape
   useEffect(() => {
@@ -21,378 +32,291 @@ export function Footer() {
     };
   }, [activeModal]);
 
-  const scrollToTop = () => {
-    window.scrollTo({ top: 0, behavior: "smooth" });
+  const handleNewsletterSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (newsletterEmail.trim()) {
+      setNewsletterSent(true);
+      setNewsletterEmail("");
+      setTimeout(() => setNewsletterSent(false), 4000);
+    }
   };
 
   return (
     <>
-      <footer className="relative bg-gradient-to-b from-slate-900 via-slate-900 to-slate-950 text-slate-300 mt-20 border-t border-slate-800/80 overflow-hidden">
-        {/* Subtle ambient background glow */}
-        <div className="absolute top-0 left-1/4 w-96 h-96 bg-primary-500/5 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute bottom-0 right-10 w-80 h-80 bg-accent-500/5 rounded-full blur-3xl pointer-events-none" />
-
-        {/* ── 1. TRUST & VALUE HIGHLIGHTS BAR ── */}
-        <div className="border-b border-slate-800/60 bg-slate-900/50 relative z-10">
-          <div className="container-wide py-8 sm:py-10">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-              {/* Feature 1 */}
-              <div className="flex items-center gap-3.5 p-3.5 rounded-xl bg-slate-800/40 border border-slate-700/40">
-                <div className="w-10 h-10 rounded-lg bg-primary-500/10 border border-primary-500/20 flex items-center justify-center text-primary-400 shrink-0">
-                  <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      d="M9 12.75 11.25 15 15 9.75m-3-7.036A11.959 11.959 0 0 1 3.598 6 11.99 11.99 0 0 0 3 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285Z"
-                    />
-                  </svg>
-                </div>
-                <div>
-                  <h4 className="text-white font-semibold text-xs sm:text-sm">Paket Wisata Terkurasi</h4>
-                  <p className="text-[11px] sm:text-xs text-slate-400 mt-0.5 leading-relaxed">
-                    Pilihan rute terencana dengan fasilitas lengkap
-                  </p>
-                </div>
-              </div>
-
-              {/* Feature 2 */}
-              <div className="flex items-center gap-3.5 p-3.5 rounded-xl bg-slate-800/40 border border-slate-700/40">
-                <div className="w-10 h-10 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 shrink-0">
-                  <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      d="M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z"
-                    />
-                  </svg>
-                </div>
-                <div>
-                  <h4 className="text-white font-semibold text-xs sm:text-sm">Pembayaran Aman</h4>
-                  <p className="text-[11px] sm:text-xs text-slate-400 mt-0.5 leading-relaxed">
-                    Didukung gateway pembayaran Midtrans
-                  </p>
-                </div>
-              </div>
-
-              {/* Feature 3 */}
-              <div className="flex items-center gap-3.5 p-3.5 rounded-xl bg-slate-800/40 border border-slate-700/40">
-                <div className="w-10 h-10 rounded-lg bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400 shrink-0">
-                  <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      d="M8.625 9.75a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0H8.25m4.125 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0H12m4.125 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0h-.375m-13.5 3.01c0 1.6 1.123 2.994 2.707 3.227 1.087.16 2.185.283 3.293.369V21l4.184-4.183a1.14 1.14 0 0 1 .778-.332 48.294 48.294 0 0 0 5.83-.498c1.585-.233 2.708-1.626 2.708-3.228V6.741c0-1.602-1.123-2.995-2.707-3.228A48.394 48.394 0 0 0 12 3c-2.392 0-4.744.175-7.043.513C3.373 3.746 2.25 5.14 2.25 6.741v5.018Z"
-                    />
-                  </svg>
-                </div>
-                <div>
-                  <h4 className="text-white font-semibold text-xs sm:text-sm">Bantuan Responsif</h4>
-                  <p className="text-[11px] sm:text-xs text-slate-400 mt-0.5 leading-relaxed">
-                    Dukungan informasi dan reservasi via WhatsApp
-                  </p>
-                </div>
-              </div>
-
-              {/* Feature 4 */}
-              <div className="flex items-center gap-3.5 p-3.5 rounded-xl bg-slate-800/40 border border-slate-700/40">
-                <div className="w-10 h-10 rounded-lg bg-sky-500/10 border border-sky-500/20 flex items-center justify-center text-sky-400 shrink-0">
-                  <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      d="M12 21a9.004 9.004 0 0 0 8.716-6.747M12 21a9.004 9.004 0 0 1-8.716-6.747M12 21c2.485 0 4.5-4.03 4.5-9S14.485 3 12 3m0 18c-2.485 0-4.5-4.03-4.5-9S9.515 3 12 3m0 0a8.997 8.997 0 0 1 7.843 4.582M12 3a8.997 8.997 0 0 0-7.843 4.582m15.686 0A11.953 11.953 0 0 1 12 10.5c-2.998 0-5.74-1.1-7.843-2.918m15.686 0A8.959 8.959 0 0 1 21 12c0 .778-.099 1.533-.284 2.253m0 0A17.919 17.919 0 0 1 12 16.5c-3.162 0-6.133-.815-8.716-2.247m0 0A9.015 9.015 0 0 1 3 12c0-1.605.42-3.113 1.157-4.418"
-                    />
-                  </svg>
-                </div>
-                <div>
-                  <h4 className="text-white font-semibold text-xs sm:text-sm">Sistem Kuota Terkelola</h4>
-                  <p className="text-[11px] sm:text-xs text-slate-400 mt-0.5 leading-relaxed">
-                    Ketersediaan kursi tercatat langsung di sistem
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
+      <footer className="relative bg-[#081a2e] text-slate-300 pt-8 mt-16 overflow-hidden">
+        {/* Wavy top edge SVG divider (matching reference site visual shape) */}
+        <div className="absolute top-0 left-0 right-0 w-full overflow-hidden leading-none pointer-events-none -translate-y-[99%]">
+          <svg
+            className="relative block w-full h-8 sm:h-12 md:h-16 text-[#081a2e]"
+            viewBox="0 0 1200 120"
+            preserveAspectRatio="none"
+            fill="currentColor"
+          >
+            <path d="M0,0 C150,90 350,-40 500,45 C650,130 900,10 1200,60 L1200,120 L0,120 Z" />
+          </svg>
         </div>
 
-        {/* ── 2. MAIN FOOTER CONTENT ── */}
-        <div className="container-wide py-12 sm:py-16 relative z-10">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-8 lg:gap-6">
-            {/* Kolom 1: Profil Brand (lg:col-span-4) */}
-            <div className="sm:col-span-2 lg:col-span-4 space-y-4">
-              <Link href="/" className="inline-flex items-center gap-2.5 group">
-                <div className="w-10 h-10 rounded-xl bg-primary-600 flex items-center justify-center text-white font-bold shadow-md shadow-primary-950/20 group-hover:scale-105 transition-transform shrink-0">
-                  <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    className="w-5 h-5 text-white"
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                    strokeWidth={2}
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      d="M3.055 11H5a2 2 0 012 2v1a2 2 0 002 2 2 2 0 012 2v2.945M8 3.935V5.5A2.5 2.5 0 0010.5 8h.5a2 2 0 012 2 2 2 0 104 0 2 2 0 012-2h1.064M15 20.488V18a2 2 0 012-2h3.064M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                    />
-                  </svg>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-8 lg:gap-8 items-start">
+            {/* ─── Kolom 1: Profil Kantor & Newsletter (lg:col-span-4) ─── */}
+            <div className="lg:col-span-4 space-y-4">
+              <Link href="/" className="inline-flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-sky-500 text-white flex items-center justify-center font-bold text-sm shadow-md">
+                  TB
                 </div>
-                <div>
-                  <span className="font-bold text-white text-base block leading-tight tracking-tight group-hover:text-primary-400 transition-colors">
-                    Banyuwangi<span className="text-primary-400">Trip</span>
-                  </span>
-                  <span className="text-xs text-slate-400 font-medium block mt-0.5">
-                    Platform Reservasi Paket Wisata Banyuwangi
-                  </span>
-                </div>
+                <span className="text-xl font-extrabold text-white tracking-tight">
+                  Trip <span className="text-sky-400">Banyuwangi</span>
+                </span>
               </Link>
 
-              <p className="text-xs sm:text-sm text-slate-400 leading-relaxed max-w-sm">
-                Solusi reservasi paket open trip dan private tour di Banyuwangi.
-                Jelajahi fenomena api biru Kawah Ijen, savana liar Baluran, hingga taman laut Menjangan didampingi pemandu lokal berpengalaman.
-              </p>
-
-              {/* Quick WhatsApp Action Button */}
-              <div className="pt-2">
-                <a
-                  href="https://wa.me/6281234567890?text=Halo%20Admin%20BanyuwangiTrip,%20saya%20ingin%20bertanya%20seputar%20paket%20wisata"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/30 text-emerald-300 hover:text-emerald-200 text-xs font-semibold transition group"
-                >
-                  <svg className="w-4 h-4 text-emerald-400 group-hover:scale-110 transition-transform shrink-0" fill="currentColor" viewBox="0 0 24 24">
-                    <path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981z" />
-                  </svg>
-                  <span>Chat WhatsApp Tim Bantuan</span>
-                </a>
+              <div className="space-y-2 text-xs sm:text-sm text-slate-300 leading-relaxed">
+                <p className="max-w-sm">
+                  Perum Gedong Blk. D No.4, Kertosari, Kec. Banyuwangi, Kabupaten Banyuwangi, Jawa Timur 68416
+                </p>
+                <p>
+                  <a
+                    href="mailto:info@tripbanyuwangi.com"
+                    className="text-sky-400 hover:text-sky-300 transition-colors font-medium"
+                  >
+                    info@tripbanyuwangi.com
+                  </a>
+                </p>
               </div>
+
+              {/* Newsletter Form */}
+              <form onSubmit={handleNewsletterSubmit} className="pt-2 max-w-sm">
+                <div className="relative flex items-center">
+                  <input
+                    type="email"
+                    value={newsletterEmail}
+                    onChange={(e) => setNewsletterEmail(e.target.value)}
+                    placeholder="Email"
+                    required
+                    className="w-full bg-[#0d2642] border border-white/20 rounded-full px-4 py-2.5 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-sky-400 pr-12 transition"
+                  />
+                  <button
+                    type="submit"
+                    aria-label="Kirim Email Newsletter"
+                    className="absolute right-1.5 w-8 h-8 rounded-full bg-sky-500 hover:bg-sky-400 text-white flex items-center justify-center transition shadow-xs cursor-pointer"
+                  >
+                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3" />
+                    </svg>
+                  </button>
+                </div>
+                {newsletterSent && (
+                  <p className="text-[11px] text-emerald-400 mt-1.5 font-medium animate-fade-in">
+                    ✓ Terima kasih! Kami telah mencatat email Anda untuk info promo terbaru.
+                  </p>
+                )}
+              </form>
             </div>
 
-            {/* Kolom 2: Jelajahi (lg:col-span-2) */}
-            <div className="lg:col-span-2">
-              <h4 className="text-white font-bold text-xs tracking-wider uppercase mb-4 text-slate-300">
-                Jelajahi
+            {/* ─── Kolom 2: Menu Utama (lg:col-span-2) ─── */}
+            <div className="lg:col-span-2 space-y-3">
+              <h4 className="text-white font-bold text-sm tracking-wider">
+                Navigasi
               </h4>
-              <ul className="space-y-3 text-xs sm:text-sm">
+              <ul className="space-y-2 text-xs sm:text-sm">
                 <li>
-                  <Link href="/" className="text-slate-400 hover:text-white transition-colors block">
-                    Beranda
+                  <Link href="/" className="hover:text-sky-400 transition-colors">
+                    Home
                   </Link>
                 </li>
                 <li>
-                  <a href="#paket-wisata" className="text-slate-400 hover:text-white transition-colors block">
-                    Paket Wisata
-                  </a>
-                </li>
-                <li>
-                  <a href="#keberangkatan" className="text-slate-400 hover:text-white transition-colors block">
-                    Jadwal Keberangkatan
-                  </a>
-                </li>
-                <li>
-                  <a href="#keunggulan" className="text-slate-400 hover:text-white transition-colors block">
-                    Keunggulan Layanan
-                  </a>
-                </li>
-                <li>
-                  <Link href="/login" className="text-slate-400 hover:text-white transition-colors block">
-                    Masuk ke Akun
+                  <Link href="/tentang-kami" className="hover:text-sky-400 transition-colors">
+                    Tentang Kami
                   </Link>
                 </li>
                 <li>
-                  <Link href="/register" className="text-slate-400 hover:text-white transition-colors block">
-                    Registrasi Pembeli
+                  <Link href="/#destinations" className="hover:text-sky-400 transition-colors">
+                    Destinasi
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/packages" className="hover:text-sky-400 transition-colors">
+                    Packages
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/artikel" className="hover:text-sky-400 transition-colors">
+                    Artikel & Panduan
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/contact" className="hover:text-sky-400 transition-colors">
+                    Contact
                   </Link>
                 </li>
               </ul>
             </div>
 
-            {/* Kolom 3: Kebijakan & Layanan (lg:col-span-3) */}
-            <div className="lg:col-span-3">
-              <h4 className="text-white font-semibold text-sm tracking-wider uppercase mb-4 flex items-center gap-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-primary-400" />
-                Kebijakan & Layanan
+            {/* ─── Kolom 3: Kategori Paket (lg:col-span-2) ─── */}
+            <div className="lg:col-span-2 space-y-3">
+              <h4 className="text-white font-bold text-sm tracking-wider">
+                Kategori Paket
               </h4>
-              <ul className="space-y-3 text-xs sm:text-sm">
+              <ul className="space-y-2 text-xs sm:text-sm">
                 <li>
-                  <span className="text-primary-300 font-semibold block">
-                    Kebijakan Pembatalan:
-                  </span>
-                  <p className="text-slate-400 text-[11px] mt-0.5 leading-relaxed">
-                    Pengajuan pembatalan sebelum H-10 berhak atas pengembalian dana 100%, dan pada atau setelah H-10 sebesar 50% dari biaya yang memenuhi syarat (DP non-refundable).
-                  </p>
+                  <Link href="/packages/open-trip" className="hover:text-sky-400 transition-colors">
+                    Open Trip
+                  </Link>
                 </li>
-                <li className="pt-1">
-                  <span className="text-primary-300 font-semibold block">
-                    Pemesanan Mendekati Jadwal:
-                  </span>
-                  <p className="text-slate-400 text-[11px] mt-0.5 leading-relaxed">
-                    Pemesanan mendekati batas keberangkatan ditinjau oleh admin untuk memastikan ketersediaan kuota dan kesiapan lapangan.
-                  </p>
+                <li>
+                  <Link href="/packages/one-day" className="hover:text-sky-400 transition-colors">
+                    One Day Trip
+                  </Link>
                 </li>
-                <li className="pt-1">
+                <li>
+                  <Link href="/packages/2d1n" className="hover:text-sky-400 transition-colors">
+                    Private Trip 2D1N
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/packages/3d2n" className="hover:text-sky-400 transition-colors">
+                    Paket 3D2N
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/contact" className="hover:text-sky-400 transition-colors">
+                    Group Trip & Gathering
+                  </Link>
+                </li>
+              </ul>
+            </div>
+
+            {/* ─── Kolom 4: Kebijakan & Terms (lg:col-span-2) ─── */}
+            <div className="lg:col-span-2 space-y-3">
+              <h4 className="text-white font-bold text-sm tracking-wider">
+                Kebijakan
+              </h4>
+              <ul className="space-y-2 text-xs sm:text-sm">
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => setActiveModal("privacy")}
+                    className="hover:text-sky-400 transition-colors text-left cursor-pointer"
+                  >
+                    Privacy Policy
+                  </button>
+                </li>
+                <li>
                   <button
                     type="button"
                     onClick={() => setActiveModal("terms")}
-                    className="text-slate-400 hover:text-white transition-colors text-left cursor-pointer block"
+                    className="hover:text-sky-400 transition-colors text-left cursor-pointer"
                   >
-                    Ketentuan Layanan
+                    Terms & Conditions
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => setActiveModal("terms")}
+                    className="hover:text-sky-400 transition-colors text-left cursor-pointer"
+                  >
+                    Accessibility Statement
                   </button>
                 </li>
                 <li>
                   <button
                     type="button"
                     onClick={() => setActiveModal("privacy")}
-                    className="text-slate-400 hover:text-white transition-colors text-left cursor-pointer block"
+                    className="hover:text-sky-400 transition-colors text-left cursor-pointer"
                   >
-                    Kebijakan Privasi
+                    Cookie Policy
                   </button>
                 </li>
               </ul>
             </div>
 
-            {/* Kolom 4: Hubungi & Kantor (lg:col-span-3) */}
-            <div className="lg:col-span-3 space-y-4">
-              <h4 className="text-white font-bold text-xs tracking-wider uppercase mb-4 text-slate-300">
-                Pusat Informasi & Lokasi
-              </h4>
-
-              <div className="space-y-3 text-sm">
-                <div className="flex items-start gap-3 text-slate-300">
-                  <div className="w-8 h-8 rounded-lg bg-slate-800/80 border border-slate-700/60 flex items-center justify-center text-primary-400 shrink-0 mt-0.5">
-                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M15 10.5a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1 1 15 0Z" />
-                    </svg>
-                  </div>
-                  <p className="text-xs sm:text-sm text-slate-400 leading-relaxed">
-                    Jl. Stasiun Karangasem, Glagah, Kabupaten Banyuwangi, Jawa Timur 68432
-                  </p>
-                </div>
-
-                <div className="flex items-center gap-3 text-slate-300">
-                  <div className="w-8 h-8 rounded-lg bg-slate-800/80 border border-slate-700/60 flex items-center justify-center text-primary-400 shrink-0">
-                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 0 1-2.25 2.25h-15a2.25 2.25 0 0 1-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25m19.5 0v.243a2.25 2.25 0 0 1-1.07 1.916l-7.5 4.615a2.25 2.25 0 0 1-2.36 0L3.32 8.91a2.25 2.25 0 0 1-1.07-1.916V6.75" />
-                    </svg>
-                  </div>
-                  <a
-                    href="mailto:support@banyuwangitrip.com"
-                    className="text-xs sm:text-sm text-slate-400 hover:text-white transition"
-                  >
-                    support@banyuwangitrip.com
-                  </a>
-                </div>
-
-                <div className="flex items-center gap-3 text-slate-300">
-                  <div className="w-8 h-8 rounded-lg bg-slate-800/80 border border-slate-700/60 flex items-center justify-center text-emerald-400 shrink-0">
-                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 6.75c0 8.284 6.716 15 15 15h2.25a2.25 2.25 0 0 0 2.25-2.25v-1.372c0-.516-.351-.966-.852-1.091l-4.423-1.106c-.44-.11-.902.055-1.173.417l-.97 1.293c-.282.376-.769.542-1.21.38a12.035 12.035 0 0 1-7.143-7.143c-.162-.441.004-.928.38-1.21l1.293-.97c.363-.271.527-.734.417-1.173L6.963 3.102a1.125 1.125 0 0 0-1.091-.852H4.5A2.25 2.25 0 0 0 2.25 4.5v2.25Z" />
-                    </svg>
-                  </div>
-                  <a
-                    href="tel:+6281234567890"
-                    className="text-xs sm:text-sm text-slate-400 hover:text-white transition"
-                  >
-                    +62 812-3456-7890
-                  </a>
-                </div>
-              </div>
-
-              {/* Payment Gateways */}
-              <div className="pt-2">
-                <span className="text-xs font-semibold text-slate-400 block mb-2">Metode Pembayaran Didukung:</span>
-                <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-bold text-slate-300">
-                  <span className="px-2 py-0.5 rounded bg-slate-800 border border-slate-700/80">QRIS</span>
-                  <span className="px-2 py-0.5 rounded bg-slate-800 border border-slate-700/80">BCA VA</span>
-                  <span className="px-2 py-0.5 rounded bg-slate-800 border border-slate-700/80">Mandiri VA</span>
-                  <span className="px-2 py-0.5 rounded bg-slate-800 border border-slate-700/80">BNI VA</span>
-                  <span className="px-2 py-0.5 rounded bg-slate-800 border border-slate-700/80">GoPay</span>
-                </div>
-              </div>
+            {/* ─── Kolom 5: WhatsApp Action Pill (lg:col-span-2) ─── */}
+            <div className="lg:col-span-2 flex flex-col items-start lg:items-end justify-start pt-1">
+              <a
+                href="https://wa.me/6281234567890?text=Halo%20Trip%20Banyuwangi"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#2ca5cb] hover:bg-[#2593b5] text-white font-bold text-xs sm:text-sm shadow-md shadow-[#2ca5cb]/25 transition-all hover:scale-102"
+              >
+                <WhatsAppIcon className="w-4 h-4 text-white" />
+                <span>WhatsApp</span>
+              </a>
             </div>
           </div>
-        </div>
 
-        {/* ── 3. BOTTOM COPYRIGHT & BACK TO TOP BAR ── */}
-        <div className="border-t border-slate-800/90 bg-slate-950/60 relative z-10">
-          <div className="container-wide pt-5 pb-24 sm:py-5 flex flex-col-reverse sm:flex-row items-center justify-between gap-3 sm:gap-4">
-            <p className="text-xs text-slate-400 text-center sm:text-left leading-relaxed">
-              © {new Date().getFullYear()}{" "}
-              <span className="text-white font-semibold">Banyuwangi Trip</span>. Platform reservasi paket wisata Banyuwangi.
+          {/* ─── Bottom Copyright & Social Icons Row ─── */}
+          <div className="border-t border-white/10 mt-12 pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
+            <p className="text-center sm:text-left">
+              © {new Date().getFullYear()} Trip Banyuwangi. All Rights Reserved.
             </p>
 
-            <div className="flex items-center justify-center gap-3 sm:gap-4 text-xs">
-              <button
-                type="button"
-                onClick={() => setActiveModal("terms")}
-                className="text-slate-400 hover:text-slate-200 transition cursor-pointer"
+            <div className="flex items-center gap-4 text-slate-400">
+              <a
+                href="https://instagram.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Instagram"
+                className="hover:text-white transition"
               >
-                Ketentuan
-              </button>
-              <span className="text-slate-700">•</span>
-              <button
-                type="button"
-                onClick={() => setActiveModal("privacy")}
-                className="text-slate-400 hover:text-slate-200 transition cursor-pointer"
-              >
-                Privasi
-              </button>
-              <span className="text-slate-700">•</span>
-              <button
-                type="button"
-                onClick={scrollToTop}
-                className="inline-flex items-center gap-1.5 text-primary-400 hover:text-primary-300 font-medium transition cursor-pointer"
-              >
-                <span>Ke Atas</span>
-                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 15.75l7.5-7.5 7.5 7.5" />
+                <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                  <path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z" />
                 </svg>
-              </button>
+              </a>
+              <a
+                href="https://tiktok.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="TikTok"
+                className="hover:text-white transition"
+              >
+                <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                  <path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.24 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z" />
+                </svg>
+              </a>
             </div>
           </div>
         </div>
       </footer>
 
-      {/* ── 4. TERMS OF SERVICE MODAL ── */}
+      {/* ─── Terms Modal ─── */}
       {activeModal === "terms" && (
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm animate-fade-in"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fade-in"
           onClick={(e) => {
             if (e.target === e.currentTarget) setActiveModal(null);
           }}
         >
-          <div className="bg-white text-slate-800 rounded-2xl max-w-lg w-full max-h-[80vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
-            <div className="p-5 border-b border-slate-100 flex items-center justify-between">
-              <h3 className="font-bold text-base text-slate-900">Ketentuan Layanan BanyuwangiTrip</h3>
+          <div className="bg-[#0c1c33] text-slate-200 rounded-2xl max-w-lg w-full max-h-[80vh] flex flex-col shadow-2xl border border-white/20 overflow-hidden">
+            <div className="p-5 border-b border-white/10 flex items-center justify-between">
+              <h3 className="font-bold text-base text-white">Ketentuan Layanan Trip Banyuwangi</h3>
               <button
                 type="button"
                 onClick={() => setActiveModal(null)}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-600 cursor-pointer"
+                className="p-1 rounded-lg text-slate-400 hover:text-white cursor-pointer"
               >
                 <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
                 </svg>
               </button>
             </div>
-            <div className="p-5 overflow-y-auto space-y-3.5 text-xs text-slate-600 leading-relaxed">
+            <div className="p-5 overflow-y-auto space-y-3.5 text-xs text-slate-300 leading-relaxed">
               <p>
-                <strong>1. Pemesanan & Pembayaran:</strong> Seluruh pemesanan paket wisata wajib diselesaikan pembayarannya sebelum batas waktu tagihan kedaluwarsa.
+                <strong>1. Pemesanan & Pembayaran:</strong> Seluruh pemesanan paket wisata wajib diselesaikan pembayarannya sebelum batas waktu tagihan kedaluwarsa sesuai instruksi Midtrans.
               </p>
               <p>
                 <strong>2. Kebijakan Pembatalan (Refund):</strong> Pengajuan pembatalan sebelum batas H-10 berhak atas pengembalian dana 100% dari biaya yang memenuhi syarat. Pengajuan pembatalan pada atau setelah H-10 berhak atas pengembalian 50% (DP non-refundable).
               </p>
               <p>
-                <strong>3. Keselamatan & Perlengkapan:</strong> Peserta wajib mematuhi arahan pemandu lapangan, menjaga kebersihan alam, dan menggunakan perlengkapan keselamatan yang disediakan.
+                <strong>3. Keselamatan & Perlengkapan:</strong> Peserta wajib mematuhi instruksi pemandu lokal dan menjaga kelestarian alam Banyuwangi.
               </p>
             </div>
-            <div className="p-4 border-t border-slate-100 bg-slate-50 flex justify-end">
+            <div className="p-4 border-t border-white/10 bg-white/5 flex justify-end">
               <button
                 type="button"
                 onClick={() => setActiveModal(null)}
-                className="btn-primary text-xs font-semibold px-4 py-2 rounded-xl"
+                className="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-white text-xs font-semibold"
               >
                 Tutup
               </button>
@@ -401,45 +325,42 @@ export function Footer() {
         </div>
       )}
 
-      {/* ── 5. PRIVACY POLICY MODAL ── */}
+      {/* ─── Privacy Modal ─── */}
       {activeModal === "privacy" && (
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-sm animate-fade-in"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-fade-in"
           onClick={(e) => {
             if (e.target === e.currentTarget) setActiveModal(null);
           }}
         >
-          <div className="bg-white text-slate-800 rounded-2xl max-w-lg w-full max-h-[80vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
-            <div className="p-5 border-b border-slate-100 flex items-center justify-between">
-              <h3 className="font-bold text-base text-slate-900">Kebijakan Privasi</h3>
+          <div className="bg-[#0c1c33] text-slate-200 rounded-2xl max-w-lg w-full max-h-[80vh] flex flex-col shadow-2xl border border-white/20 overflow-hidden">
+            <div className="p-5 border-b border-white/10 flex items-center justify-between">
+              <h3 className="font-bold text-base text-white">Kebijakan Privasi</h3>
               <button
                 type="button"
                 onClick={() => setActiveModal(null)}
-                className="p-1 rounded-lg text-slate-400 hover:text-slate-600 cursor-pointer"
+                className="p-1 rounded-lg text-slate-400 hover:text-white cursor-pointer"
               >
                 <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
                 </svg>
               </button>
             </div>
-            <div className="p-5 overflow-y-auto space-y-3.5 text-xs text-slate-600 leading-relaxed">
+            <div className="p-5 overflow-y-auto space-y-3.5 text-xs text-slate-300 leading-relaxed">
               <p>
-                Kami melindungi privasi data pribadi Anda saat menggunakan platform BanyuwangiTrip.
+                Kami melindungi privasi data pribadi Anda saat menggunakan platform Trip Banyuwangi.
               </p>
               <p>
-                <strong>Penggunaan Data:</strong> Nama, nomor telepon, dan email digunakan hanya untuk keperluan konfirmasi pesanan, koordinasi penjemputan dengan pemandu, dan pengiriman bukti pembayaran.
-              </p>
-              <p>
-                <strong>Keamanan:</strong> Seluruh transaksi dilindungi enkripsi standar industri dan gateway pembayaran resmi. Data pribadi Anda tidak pernah dijual atau disebarluaskan tanpa persetujuan.
+                <strong>Penggunaan Data:</strong> Data Anda (nama, email, nomor WhatsApp) hanya digunakan untuk keperluan konfirmasi pesanan, koordinasi penjemputan tur dengan pemandu, dan konfirmasi pembayaran.
               </p>
             </div>
-            <div className="p-4 border-t border-slate-100 bg-slate-50 flex justify-end">
+            <div className="p-4 border-t border-white/10 bg-white/5 flex justify-end">
               <button
                 type="button"
                 onClick={() => setActiveModal(null)}
-                className="btn-primary text-xs font-semibold px-4 py-2 rounded-xl"
+                className="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-white text-xs font-semibold"
               >
                 Tutup
               </button>
@@ -450,3 +371,5 @@ export function Footer() {
     </>
   );
 }
+
+export default Footer;

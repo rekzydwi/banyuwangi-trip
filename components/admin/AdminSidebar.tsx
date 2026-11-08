@@ -12,6 +12,7 @@ interface AdminSidebarProps {
 export function AdminSidebar({ admin, currentPath = "/admin" }: AdminSidebarProps) {
   const isDashboard = currentPath === "/admin";
   const isTrips = currentPath.startsWith("/admin/trips");
+  const isArticles = currentPath.startsWith("/admin/articles");
 
   return (
     <aside className="w-full md:w-64 bg-white border-r border-slate-200 shrink-0 flex flex-col">
@@ -104,6 +105,31 @@ export function AdminSidebar({ admin, currentPath = "/admin" }: AdminSidebarProp
             />
           </svg>
           <span>Paket Wisata</span>
+        </Link>
+
+        {/* Artikel Wisata Link */}
+        <Link
+          href="/admin/articles"
+          className={`flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium text-sm transition-colors ${
+            isArticles
+              ? "bg-emerald-600 text-white shadow-sm shadow-emerald-600/20"
+              : "text-slate-700 hover:bg-slate-100"
+          }`}
+        >
+          <svg
+            className={`w-5 h-5 shrink-0 ${isArticles ? "text-white" : "text-slate-500"}`}
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            strokeWidth={2}
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              d="M12 7.5h1.5m-1.5 3h1.5m-7.5 3h7.5m-7.5 3h7.5m3-9h3.375c.621 0 1.125.504 1.125 1.125V18a2.25 2.25 0 0 1-2.25 2.25M16.5 7.5V18a2.25 2.25 0 0 0 2.25 2.25M16.5 7.5V4.875c0-.621-.504-1.125-1.125-1.125H4.125C3.504 3.75 3 4.254 3 4.875V18a2.25 2.25 0 0 0 2.25 2.25h13.5M6 7.5h3v3H6v-3Z"
+            />
+          </svg>
+          <span>Artikel</span>
         </Link>
 
         {/* Jadwal Trip Link (Segera Hadir) */}
