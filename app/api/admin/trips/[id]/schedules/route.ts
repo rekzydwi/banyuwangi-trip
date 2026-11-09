@@ -4,6 +4,74 @@ import { requireAdmin, formatAuthError } from "@/lib/auth";
 import { TripScheduleCreateSchema } from "@/lib/trip-validators";
 import { Prisma } from "@prisma/client";
 
+export async function GET(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  try {
+    await requireAdmin();
+    const { id: tripId } = await params;
+
+    const trip = await prisma.trip.findUnique({
+      where: { id: tripId },
+      select: {
+        id: true,
+        title: true,
+        slug: true,
+        category: true,
+        durationLabel: true,
+        status: true,
+      },
+    });
+
+    if (!trip) {
+      return NextResponse.json(
+        { error: "Paket trip tidak ditemukan" },
+        { status: 404 }
+      );
+    }
+
+    const schedules = await prisma.tripSchedule.findMany({
+      where: { tripId },
+      orderBy: { departureDate: "asc" },
+      include: {
+        schedulePackages: {
+          include: {
+            packageTier: {
+              select: {
+                id: true,
+                name: true,
+                pricingType: true,
+                basePrice: true,
+                minParticipants: true,
+                maxParticipants: true,
+                seatsPerUnit: true,
+                isActive: true,
+              },
+            },
+          },
+        },
+        _count: {
+          select: {
+            bookings: true,
+          },
+        },
+      },
+    });
+
+    return NextResponse.json({
+      trip,
+      data: schedules,
+    });
+  } catch (error) {
+    const authErr = formatAuthError(error);
+    return NextResponse.json(
+      { error: authErr.message },
+      { status: authErr.status }
+    );
+  }
+}
+
 export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> }

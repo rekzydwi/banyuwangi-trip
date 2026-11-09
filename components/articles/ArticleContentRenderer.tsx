@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { type ArticleBlock, slugifyHeading, buildHeadingIdMap } from "@/lib/article-cms";
+import { type ArticleBlock, buildHeadingIdMap } from "@/lib/article-cms";
 
 /**
  * Merender teks dengan format markdown dasar:

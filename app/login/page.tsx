@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useEffect, Suspense, type FormEvent } from "react";
+import { useState, Suspense, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/context/auth-context";
 
@@ -68,15 +68,17 @@ function LoginForm() {
   const [tampilkanPassword, setTampilkanPassword] = useState(false);
   const [sedangMemuat, setSedangMemuat] = useState(false);
   const [googleMemuat, setGoogleMemuat] = useState(false);
-  const [pesanError, setPesanError] = useState("");
 
-  // Tampilkan error dari query param menggunakan pemetaan kode error yang aman
-  useEffect(() => {
-    const errCode = searchParams.get("error");
-    if (errCode) {
-      setPesanError(resolveErrorMessage(errCode));
+  const queryError = searchParams.get("error");
+  const [lastSeenErrorParam, setLastSeenErrorParam] = useState(queryError);
+  const [pesanError, setPesanError] = useState(() => (queryError ? resolveErrorMessage(queryError) : ""));
+
+  if (lastSeenErrorParam !== queryError) {
+    setLastSeenErrorParam(queryError);
+    if (queryError) {
+      setPesanError(resolveErrorMessage(queryError));
     }
-  }, [searchParams]);
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -97,7 +99,7 @@ function LoginForm() {
   function handleGoogleLogin() {
     setPesanError("");
     setGoogleMemuat(true);
-    window.location.href = "/api/auth/google";
+    window.location.href = window.location.origin + "/api/auth/google";
   }
 
   const isLoading = sedangMemuat || loading;
@@ -230,9 +232,9 @@ function LoginForm() {
 
         <Link
           href="/"
-          className="mt-5 block text-center text-sm text-slate-500 hover:text-emerald-700"
+          className="mt-5 block text-center text-sm text-slate-500 hover:text-sky-600"
         >
-          ← Kembali ke beranda
+          Kembali ke beranda
         </Link>
       </section>
     </main>

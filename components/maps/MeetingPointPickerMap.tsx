@@ -187,8 +187,14 @@ export default function MeetingPointPickerMap({
     return BANYUWANGI_DEFAULT_CENTER;
   }, [hasCoords, parsedLat, parsedLng]);
 
-  // When external coords change and targetFly is not synced, update center
-  useEffect(() => {
+  // When external coords change and targetFly is not synced, update center during render
+  const [prevCoords, setPrevCoords] = useState<{ lat: number | null; lng: number | null }>({
+    lat: parsedLat,
+    lng: parsedLng,
+  });
+
+  if (prevCoords.lat !== parsedLat || prevCoords.lng !== parsedLng) {
+    setPrevCoords({ lat: parsedLat, lng: parsedLng });
     if (hasCoords) {
       setTargetFly((prev) => {
         if (!prev) return { center: [parsedLat!, parsedLng!], zoom: 15 };
@@ -199,7 +205,7 @@ export default function MeetingPointPickerMap({
         return prev;
       });
     }
-  }, [hasCoords, parsedLat, parsedLng]);
+  }
 
   // Custom modern marker with Emerald/Teal gradient to match BanyuwangiTrip brand
   const markerIcon = useMemo(() => {

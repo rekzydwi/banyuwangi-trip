@@ -361,8 +361,9 @@ export function normalizeArticleBlocks(raw: unknown): ArticleBlock[] {
     } else if (rawType === "callout") {
       const text = typeof block.text === "string" ? block.text.trim() : "";
       if (text) {
-        const calloutType = (["info", "warning", "tip", "danger"] as const).includes(block.calloutType as any)
-          ? (block.calloutType as "info" | "warning" | "tip" | "danger")
+        const allowedCallouts = ["info", "warning", "tip", "danger"] as const;
+        const calloutType = typeof block.calloutType === "string" && (allowedCallouts as readonly string[]).includes(block.calloutType)
+          ? (block.calloutType as (typeof allowedCallouts)[number])
           : "tip";
         const title = typeof block.title === "string" ? block.title.trim() : undefined;
         validBlocks.push({ id, type: "callout", calloutType, text, ...(title && { title }) });
@@ -372,8 +373,9 @@ export function normalizeArticleBlocks(raw: unknown): ArticleBlock[] {
     } else {
       // Default: paragraph
       const text = typeof block.text === "string" ? block.text.trim() : "";
-      const align = (["left", "center", "justify", "right"] as const).includes(block.align as any)
-        ? (block.align as "left" | "center" | "justify" | "right")
+      const allowedAligns = ["left", "center", "justify", "right"] as const;
+      const align = typeof block.align === "string" && (allowedAligns as readonly string[]).includes(block.align)
+        ? (block.align as (typeof allowedAligns)[number])
         : undefined;
       if (text) {
         validBlocks.push({ id, type: "paragraph", text, ...(align && { align }) });

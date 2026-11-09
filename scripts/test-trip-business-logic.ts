@@ -425,7 +425,8 @@ runSuite("6. Integritas Kuota Multi-Payment (DP & Pelunasan) & Validasi Status P
   );
 
   // 2. Pembayaran DP (Down Payment) sukses
-  const confirmPaymentStep = (amount: number, purpose: "DOWN_PAYMENT" | "SETTLEMENT") => {
+  const confirmPaymentStep = (amount: number, _purpose?: "DOWN_PAYMENT" | "SETTLEMENT") => {
+    if (_purpose) void _purpose;
     booking.paidAmount += amount;
     const isFullyPaid = booking.paidAmount >= booking.totalAmount;
     booking.paymentStatus = isFullyPaid ? "FULLY_PAID" : "PARTIALLY_PAID";
@@ -641,7 +642,7 @@ runSuite("8. Validasi Lanjutan Webhook Midtrans (Signature, Mismatch, Idempotens
   try {
     // Tagihan 1.500.000, tapi webhook mengirim gross_amount 10.000
     validatePaymentAmount(1500000, 10000);
-  } catch (err) {
+  } catch {
     mismatchErrorCaught = true;
   }
   assert(
@@ -832,7 +833,7 @@ runSuite("10. Keamanan JWT Production & Sanitasi Response API", () => {
   let prodErrorThrown = false;
   try {
     getJwtSecret();
-  } catch (err) {
+  } catch {
     prodErrorThrown = true;
   }
   assert(
@@ -844,7 +845,7 @@ runSuite("10. Keamanan JWT Production & Sanitasi Response API", () => {
   let defaultSecretThrown = false;
   try {
     getJwtSecret();
-  } catch (err) {
+  } catch {
     defaultSecretThrown = true;
   }
   assert(
@@ -894,13 +895,15 @@ runSuite("10. Keamanan JWT Production & Sanitasi Response API", () => {
 
   // Proyeksi select yang digunakan di route buyer
   const sanitizeBuyerPayment = (payment: typeof fullPaymentRecord) => {
-    const { rawWebhook, fraudStatus, ...safeFields } = payment;
-    return safeFields;
+    const copy = { ...payment };
+    delete (copy as Partial<typeof fullPaymentRecord>).rawWebhook;
+    delete (copy as Partial<typeof fullPaymentRecord>).fraudStatus;
+    return copy;
   };
 
   const sanitized = sanitizeBuyerPayment(fullPaymentRecord);
   assert(
-    !("rawWebhook" in sanitized) && (sanitized as any).rawWebhook === undefined,
+    !("rawWebhook" in sanitized) && (sanitized as Record<string, unknown>).rawWebhook === undefined,
     "Response pembayaran buyer tidak memuat rawWebhook atau metadata internal Midtrans"
   );
   assert(

@@ -94,20 +94,81 @@ export const TripItineraryItemSchema = z.object({
 export const TripPackageTierCreateSchema = z.object({
   tripId: cuidSchema,
   name: z.string().min(1, "Nama paket wajib diisi").max(150),
-  description: z.string().optional().or(z.literal("")),
+  description: z
+    .string()
+    .optional()
+    .nullable()
+    .transform((val) => (val ? val.trim() : null)),
   pricingType: z.enum(["PER_PERSON", "PER_GROUP"]).default("PER_PERSON"),
   basePrice: positiveDecimal,
   minParticipants: positiveInt.default(1),
-  maxParticipants: z.coerce.number().int().positive().optional(),
+  maxParticipants: z
+    .preprocess(
+      (val) => (val === "" || val === null || val === undefined ? null : val),
+      z.coerce
+        .number()
+        .int()
+        .positive("Jumlah maksimal peserta harus bilangan bulat positif")
+        .nullable()
+        .optional()
+    ),
   seatsPerUnit: positiveInt.default(1),
   facilities: z.array(z.string()).default([]),
   sortOrder: z.coerce.number().int().default(0),
   isActive: z.boolean().default(true),
-});
+}).refine(
+  (data) => {
+    if (data.maxParticipants !== null && data.maxParticipants !== undefined) {
+      return data.maxParticipants >= data.minParticipants;
+    }
+    return true;
+  },
+  {
+    message: "Jumlah maksimal peserta tidak boleh lebih kecil dari minimal peserta",
+    path: ["maxParticipants"],
+  }
+);
 
-export const TripPackageTierUpdateSchema = TripPackageTierCreateSchema
-  .partial()
-  .omit({ tripId: true });
+export const TripPackageTierUpdateSchema = z.object({
+  name: z.string().min(1, "Nama paket wajib diisi").max(150).optional(),
+  description: z
+    .string()
+    .optional()
+    .nullable()
+    .transform((val) => (val ? val.trim() : null)),
+  pricingType: z.enum(["PER_PERSON", "PER_GROUP"]).optional(),
+  basePrice: positiveDecimal.optional(),
+  minParticipants: positiveInt.optional(),
+  maxParticipants: z
+    .preprocess(
+      (val) => (val === "" || val === null || val === undefined ? null : val),
+      z.coerce
+        .number()
+        .int()
+        .positive("Jumlah maksimal peserta harus bilangan bulat positif")
+        .nullable()
+        .optional()
+    ),
+  seatsPerUnit: positiveInt.optional(),
+  facilities: z.array(z.string()).optional(),
+  sortOrder: z.coerce.number().int().optional(),
+  isActive: z.boolean().optional(),
+}).refine(
+  (data) => {
+    if (
+      data.maxParticipants !== null &&
+      data.maxParticipants !== undefined &&
+      data.minParticipants !== undefined
+    ) {
+      return data.maxParticipants >= data.minParticipants;
+    }
+    return true;
+  },
+  {
+    message: "Jumlah maksimal peserta tidak boleh lebih kecil dari minimal peserta",
+    path: ["maxParticipants"],
+  }
+);
 
 // =============================================================================
 // TripSchedule — Admin

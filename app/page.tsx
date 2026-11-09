@@ -6,14 +6,14 @@ import { prisma } from "@/lib/prisma";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { TripCard, type TripCardData } from "@/components/TripCard";
-import { getPublishedArticles, type TransformedArticle } from "@/lib/article-db";
+import { getPublishedArticles } from "@/lib/article-db";
 
 export const instant = false;
 
 export const metadata: Metadata = {
-  title: "Trip Banyuwangi — Jelajahi Kawah Ijen, Baluran & Menjangan",
+  title: "Tripture — fine more experience | Paket Wisata Banyuwangi",
   description:
-    "Rasakan petualangan terbaik di Banyuwangi bersama Trip Banyuwangi. Jelajahi keindahan alam, budaya, dan kuliner khas Banyuwangi dengan panduan terpercaya.",
+    "Rasakan petualangan terbaik di Banyuwangi bersama Tripture. Jelajahi keindahan alam, budaya, dan kuliner khas Banyuwangi dengan panduan terpercaya.",
 };
 
 // ─── Fetch Featured Real Packages from Database ─────────────────────────────
@@ -90,7 +90,7 @@ function WhatsAppIcon({ className = "w-4 h-4 shrink-0" }: { className?: string }
   );
 }
 
-// ─── 6 Core Values Data ───────────────────────────────────────────────────────
+// ─── 3 Core Values Data (Matching Reference Page 1) ───────────────────────────
 const CORE_VALUES = [
   {
     title: "Customer-Centric Approach",
@@ -103,7 +103,7 @@ const CORE_VALUES = [
   },
   {
     title: "Authenticity",
-    desc: "Kami menampilkan keindahan dan kekayaan alam Banyuwangi secara autentik, jujur, dan berakar pada kearifan lokal.",
+    desc: "Kami menampilkan keindahan dan kekayaan alam Banyuwangi secara autentik dan jujur.",
     icon: (
       <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
         <path strokeLinecap="round" strokeLinejoin="round" d="M12 3v2.25m6.364.386-1.591 1.591M21 12h-2.25m-.386 6.364-1.591-1.591M12 18.75V21m-4.773-4.227-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0Z" />
@@ -112,79 +112,56 @@ const CORE_VALUES = [
   },
   {
     title: "Sustainability",
-    desc: "Kami mendukung pariwisata yang berkelanjutan, ramah lingkungan, dan bertanggung jawab terhadap kelestarian alam.",
+    desc: "Kami mendukung pariwisata yang berkelanjutan dan bertanggung jawab terhadap alam.",
     icon: (
       <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
         <path strokeLinecap="round" strokeLinejoin="round" d="M12 21a9.004 9.004 0 0 0 8.716-6.747M12 21a9.004 9.004 0 0 1-8.716-6.747M12 21c2.485 0 4.5-4.03 4.5-9S14.485 3 12 3m0 18c-2.485 0-4.5-4.03-4.5-9S9.515 3 12 3m0 0a8.997 8.997 0 0 1 7.843 4.582M12 3a8.997 8.997 0 0 0-7.843 4.582" />
       </svg>
     ),
   },
-  {
-    title: "Innovation",
-    desc: "Kami terus berinovasi dalam mengemas rencana perjalanan yang efisien, aman, dan mengikuti kebutuhan wisatawan masa kini.",
-    icon: (
-      <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
-        <path strokeLinecap="round" strokeLinejoin="round" d="M12 18v-5.25m0 0a6.01 6.01 0 0 0 1.5-.189m-1.5.189a6.01 6.01 0 0 1-1.5-.189m3.75 7.478a12.06 12.06 0 0 1-4.5 0m3.75 2.383a14.406 14.406 0 0 1-3 0M14.25 18v-.192c0-.983.658-1.823 1.508-2.316a7.5 7.5 0 1 0-7.516 0c.85.493 1.508 1.333 1.508 2.316V18" />
-      </svg>
-    ),
-  },
-  {
-    title: "Transparency",
-    desc: "Memberikan kepastian informasi rute, jadwal, dan transparansi biaya tanpa ada biaya tersembunyi demi ketenangan Anda.",
-    icon: (
-      <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
-        <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75 11.25 15 15 9.75m-3-7.036A11.959 11.959 0 0 1 3.598 6 11.99 11.99 0 0 0 3 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285Z" />
-      </svg>
-    ),
-  },
-  {
-    title: "Excellence",
-    desc: "Berkomitmen menghadirkan standar pelayanan tertinggi melalui pemandu lokal terverifikasi dan armada yang selalu prima.",
-    icon: (
-      <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.75}>
-        <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 18.75h-9m9 0a3 3 0 0 1 3 3h-15a3 3 0 0 1 3-3m9 0v-3.375c0-.621-.504-1.125-1.125-1.125h-.871M7.5 18.75v-3.375c0-.621.504-1.125 1.125-1.125h.872m5.004-6.75a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm3 0a6 6 0 1 0-12 0 6 6 0 0 0 12 0Z" />
-      </svg>
-    ),
-  },
 ];
 
-// ─── 6 Top Destinations Data ──────────────────────────────────────────────────
+// ─── 3 Top Destinations Data (Matching Reference Page 2) ──────────────────────
 const TOP_DESTINATIONS = [
   {
     name: "KAWAH IJEN",
     desc: "Kawah Ijen Banyuwangi: Pesona Blue Fire dan Danau Kawah yang Mendunia",
-    image: "https://images.unsplash.com/photo-1588668214407-6ea9a6d8c272?auto=format&fit=crop&w=800&q=80",
-    href: "/packages",
+    image: "https://images.unsplash.com/photo-1544644181-1484b3fdfc62?auto=format&fit=crop&w=800&q=80",
+    href: "/destinasi",
   },
   {
     name: "PULAU TABUHAN",
     desc: "Temukan Pesona Laut Biru dan Keindahan Bawah Laut di Pulau Tabuhan",
     image: "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=800&q=80",
-    href: "/packages",
+    href: "/destinasi",
   },
   {
     name: "PULAU MENJANGAN",
     desc: "Jelajahi Laut Jernih dan Pesona Bawah Laut yang Menakjubkan di Pulau Menjangan",
     image: "https://images.unsplash.com/photo-1544551763-46a013bb70d5?auto=format&fit=crop&w=800&q=80",
-    href: "/packages",
+    href: "/destinasi",
+  },
+];
+
+// ─── 3 Testimonials Data (Matching Reference Page 2) ──────────────────────────
+const TESTIMONIALS = [
+  {
+    name: "Budi",
+    year: "2025",
+    initial: "B",
+    quote: "Pelayanan top, guide sangat informatif. Recommended banget!",
   },
   {
-    name: "TAMAN NASIONAL BALURAN",
-    desc: "Padang Savana Bekol dan Satwa Liar Eksotis Africa van Java di Banyuwangi",
-    image: "https://images.unsplash.com/photo-1544620347-c4fd4a3d5957?auto=format&fit=crop&w=800&q=80",
-    href: "/packages",
+    name: "Lia",
+    year: "2025",
+    initial: "L",
+    quote: "Terimakasih Tripture Keren Banget, best trip di banyuwangi selama 3 hari ini.",
   },
   {
-    name: "PULAU MERAH",
-    desc: "Matahari Terbenam Memukau dan Panorama Bukit Karang Ikonik Pantai Pulau Merah",
-    image: "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=800&q=80",
-    href: "/packages",
-  },
-  {
-    name: "GREEN ISLAND (TELUK HIJAU)",
-    desc: "Keindahan Alami Pasir Putih Bersih dan Air Laut Hijau Toska Sebening Kristal",
-    image: "https://images.unsplash.com/photo-1518509562904-e7ef99cdcc86?auto=format&fit=crop&w=800&q=80",
-    href: "/packages",
+    name: "Lita",
+    year: "2025",
+    initial: "L",
+    quote: "Best Trip! Servicnya Tripture Dokumentasi nya suka banget.",
   },
 ];
 
@@ -201,60 +178,66 @@ export default async function HomePage() {
       {/* ─── 1. Header / Navbar (Transparent on Hero) ─── */}
       <Navbar />
 
-      {/* ─── 2. Hero Section (Full Screen & Left-Aligned Title) ─── */}
-      <section className="relative min-h-screen flex items-center overflow-hidden bg-[#0a1e38]">
-        {/* Bright Sunny Aerial Tropical Island Sea Landscape (matching Reference Page 1) */}
+      {/* ─── 2. Hero Section ("fine more experience") ─── */}
+      <section className="relative min-h-[92vh] sm:min-h-screen flex items-center overflow-hidden bg-[#0a1e38]">
+        {/* Scenic Kawah Ijen / Coastal Mountain Backdrop */}
         <Image
-          src="https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=2400&q=85"
-          alt="Panorama Pulau dan Laut Banyuwangi"
+          src="https://images.unsplash.com/photo-1544644181-1484b3fdfc62?auto=format&fit=crop&w=2400&q=85"
+          alt="fine more experience - Banyuwangi"
           fill
           priority
           sizes="100vw"
-          className="object-cover object-center opacity-85"
+          className="object-cover object-center"
         />
 
-        {/* Soft Vignette Overlay for Crisp Contrast (Natural smooth gradients) */}
-        <div className="absolute inset-0 bg-gradient-to-r from-black/65 via-black/35 to-transparent pointer-events-none" />
-        <div className="absolute inset-0 bg-gradient-to-t from-[#0a1e38]/70 via-transparent to-transparent pointer-events-none" />
+        {/* Soft Vignette Overlay */}
+        <div className="absolute inset-0 bg-gradient-to-r from-black/75 via-black/45 to-black/25 pointer-events-none" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#0a1e38]/70 via-transparent to-black/20 pointer-events-none" />
 
-        {/* Hero Content (Strictly Left-Aligned, 2-line title, elegant light font) */}
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full pt-28 pb-16 sm:py-32">
+        {/* Hero Content (Strictly matching reference) */}
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full pt-32 pb-20 sm:py-36">
           <div className="max-w-2xl text-left">
-            <h1 className="text-4xl sm:text-6xl md:text-7xl lg:text-[76px] font-light text-white tracking-tight leading-[1.08] mb-6 drop-shadow-sm lowercase">
-              fine more<br />experience
+            <h1 className="text-4xl sm:text-6xl md:text-7xl lg:text-[76px] font-bold text-white tracking-tight leading-[1.08] mb-6 drop-shadow-sm font-sans">
+              fine more experience
             </h1>
 
-            <p className="text-sm sm:text-base text-white/90 leading-relaxed mb-8 font-light drop-shadow-xs max-w-xl">
-              Rasakan petualangan terbaik di Banyuwangi bersama Trip Banyuwangi. Jelajahi keindahan alam, budaya, dan kuliner khas Banyuwangi dengan panduan terpercaya.
+            <p className="text-sm sm:text-base md:text-lg text-white/90 leading-relaxed mb-8 font-light drop-shadow-xs max-w-xl">
+              Rasakan petualangan terbaik di Banyuwangi bersama Tripture. Jelajahi keindahan alam, budaya, dan kuliner khas Banyuwangi dengan panduan terpercaya.
             </p>
 
-            {/* Action Button: ONLY View Packages outline transparent (WhatsApp removed per user instruction) */}
-            <div className="flex items-center gap-4">
+            <div className="flex flex-wrap items-center gap-3.5 sm:gap-4">
+              <a
+                href={`https://wa.me/${process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "6281234567890"}?text=Halo%20Tripture,%20saya%20ingin%20konsultasi%20paket%20wisata`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-center gap-2 px-6 py-2.5 sm:px-7 sm:py-3 rounded-full bg-sky-500 hover:bg-sky-600 text-white font-semibold text-xs sm:text-sm transition-all duration-200 shadow-md hover:scale-102 active:scale-98"
+              >
+                <WhatsAppIcon className="w-4 h-4 text-white" />
+                <span>WhatsApp</span>
+              </a>
               <Link
                 href="/packages"
-                className="inline-flex items-center justify-center px-7 py-3 rounded-full border border-white/70 hover:border-white hover:bg-white/15 text-white font-medium text-xs sm:text-sm backdrop-blur-xs transition-all duration-200 shadow-sm hover:scale-102 active:scale-98"
+                className="inline-flex items-center justify-center px-6 py-2.5 sm:px-7 sm:py-3 rounded-full bg-black/35 hover:bg-black/55 text-white border border-white/60 font-semibold text-xs sm:text-sm transition-all duration-200 shadow-sm hover:scale-102 active:scale-98"
               >
-                View Packages
+                <span>View Packages</span>
               </Link>
             </div>
           </div>
         </div>
 
-        {/* Trusted Badge at Bottom Right (Matching Reference Image 2: Solid White Pill) */}
+        {/* Bottom Right Badge: "• Trusted by 10,000+ Travelers" */}
         <div className="absolute bottom-8 right-6 sm:right-12 z-20">
-          <div className="inline-flex items-center gap-2.5 px-5 py-2.5 rounded-full bg-white text-slate-800 text-xs sm:text-sm font-medium shadow-xl shadow-black/20 hover:scale-102 transition-transform">
-            <span className="w-2 h-2 rounded-sm bg-[#2ca5cb] rotate-45 shrink-0" />
-            <span>
-              Trusted by <strong className="font-bold text-slate-900">10,000+ Travelers</strong>
-            </span>
+          <div className="inline-flex items-center gap-2 px-4 sm:px-5 py-2 sm:py-2.5 rounded-full bg-white text-slate-800 text-xs sm:text-sm font-medium shadow-xl shadow-black/20 hover:scale-102 transition-transform">
+            <span className="w-2 h-2 rounded-full bg-slate-900 shrink-0" />
+            <span>Trusted by 10,000+ Travelers</span>
           </div>
         </div>
       </section>
 
-      {/* ─── 3. Section "Kenapa Harus Trip Banyuwangi?" with Topographic Waves (Reference Page 1) ─── */}
-      <section className="relative py-20 sm:py-28 bg-[#18558c] text-white overflow-hidden">
-        {/* Topographic Contour Elevation Overlay (Reference Page 1) */}
-        <div className="absolute inset-0 opacity-25 pointer-events-none">
+      {/* ─── 3. Section "Kenapa Harus Tripture?" with Topographic Waves ─── */}
+      <section className="relative py-20 sm:py-28 bg-gradient-to-r from-[#0a1e36] via-[#0d2a4a] to-[#0a1e36] text-white overflow-hidden">
+        {/* Topographic Contour Elevation Overlay */}
+        <div className="absolute inset-0 opacity-20 pointer-events-none">
           <svg className="w-full h-full" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none" viewBox="0 0 1440 600">
             <path d="M-100,100 C200,20 400,220 700,110 C1000,0 1200,180 1540,90" fill="none" stroke="#ffffff" strokeWidth="1.5" />
             <path d="M-100,180 C220,100 420,280 720,190 C1020,80 1220,250 1540,170" fill="none" stroke="#ffffff" strokeWidth="1.2" />
@@ -267,25 +250,25 @@ export default async function HomePage() {
 
         <div className="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
           <h2 className="text-2xl sm:text-4xl md:text-5xl font-extrabold tracking-tight text-white mb-6">
-            Kenapa Harus Trip Banyuwangi?
+            Kenapa Harus Tripture?
           </h2>
           <p className="text-xs sm:text-sm md:text-base text-white/90 leading-relaxed font-normal max-w-3xl mx-auto">
-            TRIP BANYUWANGI adalah penyedia jasa perjalanan wisata dan penyedia dokumentasi perjalanan di dunia pariwisata. Kami hadir dengan percaya diri bahwa kami akan memberikan pelayanan yang berkesan, aman dan menyenangkan bagi seluruh pelanggan. Berdiri dengan komitmen tinggi, kami telah memiliki banyak pengalaman untuk memberikan pelayanan yang sangat luar biasa dan tak terlupakan.
+            PT TRIPTURE EXPERIENCE INDONESIA adalah perusahaan yang berjalan di bidang jasa perjalanan wisata dan penyedia dokumentasi perjalanan di dunia pariwisata. Kami hadir dengan percaya diri bahwa kami akan memberikan pelayanan yang berkesan, aman dan menyenangkan bagi seluruh pelanggan. Berdiri sejak 2025, kami telah memiliki banyak pengalaman untuk memberikan pelayanan yang sangat luar biasa dan tak terlupakan.
           </p>
         </div>
       </section>
 
-      {/* ─── 4. Section "OUR CORE VALUES" (6 Balanced Value Cards) ─── */}
+      {/* ─── 4. Section "OUR CORE VALUES" ─── */}
       <section className="py-20 sm:py-24 bg-white border-b border-slate-100">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <span className="text-xs font-bold uppercase tracking-widest text-sky-600 block mb-2">
+          <span className="text-xs font-bold uppercase tracking-widest text-sky-500 block mb-2">
             — OUR CORE VALUES —
           </span>
           <h2 className="text-2xl sm:text-4xl font-extrabold text-slate-900 tracking-tight mb-14">
             Guiding Every Journey With Integrity and Passion
           </h2>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8">
             {CORE_VALUES.map((val, idx) => (
               <div
                 key={idx}
@@ -306,8 +289,8 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* ─── 5. Section "Top Destinations Banyuwangi" (6 Destinasi — id="destinations") ─── */}
-      <section id="destinations" className="py-20 sm:py-24 bg-slate-50 scroll-mt-20">
+      {/* ─── 5. Section "Top Destinations Banyuwangi" ─── */}
+      <section id="destinasi" className="py-20 sm:py-24 bg-slate-50 scroll-mt-20">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col md:flex-row md:items-end justify-between mb-10 gap-3">
             <div>
@@ -315,18 +298,18 @@ export default async function HomePage() {
                 Top Destinations Banyuwangi
               </h2>
             </div>
-            <p className="text-xs sm:text-sm text-slate-500 max-w-sm md:text-right leading-relaxed">
+            <p className="text-xs sm:text-sm text-slate-500 md:text-right max-w-md">
               Discover the most sought-after locations for your next adventure
             </p>
           </div>
 
-          {/* 6 Vertical Destination Cards Grid (3 Columns x 2 Rows) */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-7">
+          {/* 3 Vertical Destination Cards Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-7">
             {TOP_DESTINATIONS.map((dest, idx) => (
               <Link
                 key={idx}
                 href={dest.href}
-                className="group relative h-[380px] sm:h-[420px] rounded-2xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 block"
+                className="group relative h-[400px] sm:h-[440px] rounded-2xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 block"
               >
                 <Image
                   src={dest.image}
@@ -355,7 +338,7 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* ─── 6. Section "Paket Wisata Banyuwangi" (Reference Page 2) ─── */}
+      {/* ─── 6. Section "Paket Wisata Banyuwangi" ─── */}
       <section id="paket-wisata" className="py-20 sm:py-24 bg-white border-b border-slate-100">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-8 gap-4">
@@ -365,8 +348,8 @@ export default async function HomePage() {
               </h2>
             </div>
             <Link
-              href="/#destinations"
-              className="inline-flex items-center px-5 py-2 rounded-full bg-[#2ca5cb] hover:bg-[#2593b5] text-white font-bold text-xs sm:text-sm transition-all shadow-xs"
+              href="/destinasi"
+              className="inline-flex items-center px-5 py-2.5 rounded-full bg-sky-500 hover:bg-sky-600 text-white font-semibold text-xs sm:text-sm transition-all shadow-xs"
             >
               Discover Destinations
             </Link>
@@ -471,10 +454,10 @@ export default async function HomePage() {
                 Silakan hubungi tim kami untuk konsultasi rencana liburan Anda.
               </p>
               <a
-                href="https://wa.me/6281234567890?text=Halo%20Trip%20Banyuwangi,%20apakah%20ada%20paket%20wisata%20tersedia?"
+                href={`https://wa.me/${process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "6281234567890"}?text=Halo%20Admin%20Tripture,%20apakah%20ada%20paket%20wisata%20tersedia?`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#2ca5cb] hover:bg-[#2593b5] text-white text-xs font-bold shadow-xs transition"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-sky-500 hover:bg-sky-600 text-white text-xs font-bold shadow-xs transition"
               >
                 <WhatsAppIcon className="w-4 h-4 text-white" />
                 <span>Hubungi Admin via WhatsApp</span>
@@ -484,13 +467,13 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* ─── 7. Section "TESTIMONIALS" / Travel Memories Shared (Reference Page 2) ─── */}
-      <section className="py-20 sm:py-24 bg-slate-50">
+      {/* ─── 7. Section "TESTIMONIALS" ─── */}
+      <section className="py-20 sm:py-24 bg-slate-50 border-b border-slate-100">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 mb-12 items-start">
             <div className="lg:col-span-5">
-              <span className="text-xs font-bold uppercase tracking-widest text-sky-600 block mb-2">
-                — TESTIMONIALS
+              <span className="text-xs font-bold uppercase tracking-widest text-sky-500 block mb-2">
+                — TESTIMONIALS —
               </span>
               <h2 className="text-2xl sm:text-4xl font-extrabold text-slate-900 tracking-tight leading-tight">
                 Travel Memories Shared
@@ -498,104 +481,107 @@ export default async function HomePage() {
             </div>
             <div className="lg:col-span-7 space-y-2">
               <h3 className="text-sm sm:text-base font-bold text-slate-900">
-                Lihat bagaimana TRIP BANYUWANGI membuat perbedaan dalam perjalanan mereka..
+                Lihat bagaimana TRIPTURE membuat perbedaan dalam perjalanan mereka..
               </h3>
               <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                TRIP BANYUWANGI hadir untuk menghadirkan pengalaman perjalanan yang tak terlupakan. Dengan layanan profesional, destinasi pilihan, dan panduan berpengalaman, kami memastikan setiap momen perjalanan Anda menjadi kenangan indah.
+                TRIPTURE hadir untuk menghadirkan pengalaman perjalanan yang tak terlupakan. Dengan layanan profesional, destinasi pilihan, dan panduan berpengalaman, kami memastikan setiap momen perjalanan Anda menjadi kenangan indah.
               </p>
             </div>
           </div>
 
-          {/* Testimonial Cards */}
+          {/* Testimonial Cards (3 items matching Reference Page 2) */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-7">
-            {/* Card 1 */}
-            <div className="p-6 rounded-2xl bg-white border border-slate-200/80 shadow-2xs flex flex-col justify-between">
-              <div>
-                <div className="flex text-amber-400 text-sm mb-3">
-                  ★★★★★
-                </div>
-                <p className="text-xs sm:text-sm text-slate-700 leading-relaxed mb-6 font-normal">
-                  &ldquo;Pelayanan top, guide sangat informatif. Recommended banget!&rdquo;
-                </p>
-              </div>
-              <div className="flex items-center gap-3 pt-4 border-t border-slate-100">
-                <div className="w-9 h-9 rounded-full bg-sky-500 text-white font-bold flex items-center justify-center text-xs">
-                  B
-                </div>
+            {TESTIMONIALS.map((item, idx) => (
+              <div
+                key={idx}
+                className="p-6 rounded-2xl bg-white border border-slate-200/80 shadow-2xs flex flex-col justify-between"
+              >
                 <div>
-                  <h4 className="text-xs font-bold text-slate-900 leading-tight">Budi</h4>
-                  <p className="text-[10px] text-slate-400">2025</p>
+                  {/* 5 Amber Stars */}
+                  <div className="flex items-center gap-1 text-amber-400 text-sm mb-4">
+                    <span>★</span>
+                    <span>★</span>
+                    <span>★</span>
+                    <span>★</span>
+                    <span>★</span>
+                  </div>
+                  <p className="text-xs sm:text-sm text-slate-700 leading-relaxed font-light italic mb-6">
+                    &ldquo;{item.quote}&rdquo;
+                  </p>
                 </div>
-              </div>
-            </div>
 
-            {/* Card 2 */}
-            <div className="p-6 rounded-2xl bg-white border border-slate-200/80 shadow-2xs flex flex-col justify-between">
-              <div>
-                <div className="flex text-amber-400 text-sm mb-3">
-                  ★★★★★
-                </div>
-                <p className="text-xs sm:text-sm text-slate-700 leading-relaxed mb-6 font-normal">
-                  &ldquo;Terimakasih Trip Banyuwangi Keren Banget, best trip di banyuwangi selama 3 hari ini.&rdquo;
-                </p>
-              </div>
-              <div className="flex items-center gap-3 pt-4 border-t border-slate-100">
-                <div className="w-9 h-9 rounded-full bg-sky-500 text-white font-bold flex items-center justify-center text-xs">
-                  L
-                </div>
-                <div>
-                  <h4 className="text-xs font-bold text-slate-900 leading-tight">Lia</h4>
-                  <p className="text-[10px] text-slate-400">2025</p>
+                <div className="pt-4 border-t border-slate-100 flex items-center gap-3">
+                  <div className="w-8 h-8 rounded-full bg-sky-500 text-white font-bold flex items-center justify-center text-xs shrink-0 shadow-xs">
+                    {item.initial}
+                  </div>
+                  <div>
+                    <h4 className="text-xs font-bold text-slate-900 leading-tight">
+                      {item.name}
+                    </h4>
+                    <span className="text-[11px] text-slate-400">
+                      {item.year}
+                    </span>
+                  </div>
                 </div>
               </div>
-            </div>
-
-            {/* Card 3 */}
-            <div className="p-6 rounded-2xl bg-white border border-slate-200/80 shadow-2xs flex flex-col justify-between">
-              <div>
-                <div className="flex text-amber-400 text-sm mb-3">
-                  ★★★★★
-                </div>
-                <p className="text-xs sm:text-sm text-slate-700 leading-relaxed mb-6 font-normal">
-                  &ldquo;Best Trip! Servicenya Trip Banyuwangi Dokumentasinya suka banget.&rdquo;
-                </p>
-              </div>
-              <div className="flex items-center gap-3 pt-4 border-t border-slate-100">
-                <div className="w-9 h-9 rounded-full bg-sky-500 text-white font-bold flex items-center justify-center text-xs">
-                  L
-                </div>
-                <div>
-                  <h4 className="text-xs font-bold text-slate-900 leading-tight">Lita</h4>
-                  <p className="text-[10px] text-slate-400">2025</p>
-                </div>
-              </div>
-            </div>
+            ))}
           </div>
         </div>
       </section>
 
-      {/* ─── 7b. Section "Artikel & Tips Wisata Banyuwangi" (Tahap 4C) ─── */}
-      {articles.length > 0 && (
-        <section className="py-20 sm:py-24 bg-white border-b border-slate-100">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-10 gap-4">
-              <div>
-                <span className="text-xs font-bold uppercase tracking-widest text-sky-600 block mb-2">
-                  — PANDUAN PERJALANAN —
-                </span>
-                <h2 className="text-2xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
-                  Artikel & Tips Wisata Banyuwangi
-                </h2>
-              </div>
-              <Link
-                href="/artikel"
-                className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-sky-600 hover:text-sky-700 transition group"
-              >
-                <span>Lihat Semua Panduan</span>
-                <span className="group-hover:translate-x-1 transition-transform">→</span>
-              </Link>
-            </div>
+      {/* ─── 8. Section "Destinations & Kuliner" (Articles) ─── */}
+      <section className="py-20 sm:py-24 bg-white border-b border-slate-100">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+          {/* Section Hero Kicker & Title */}
+          <div className="text-center max-w-2xl mx-auto mb-14">
+            <span className="text-xs font-bold uppercase tracking-widest text-sky-500 block mb-2">
+              — EXPLORE BANYUWANGI —
+            </span>
+            <h2 className="text-2xl sm:text-4xl font-extrabold text-slate-900 tracking-tight mb-3">
+              Destinations & Kuliner
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-500 leading-relaxed">
+              Temukan destinasi wisata alam, budaya, dan kuliner terbaik di Banyuwangi. Panduan lengkap untuk perjalanan tak terlupakan.
+            </p>
+          </div>
 
+          {/* Subheader: Artikel Terbaru */}
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-8 gap-4">
+            <div>
+              <h3 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
+                Artikel Terbaru
+              </h3>
+              <p className="text-xs sm:text-sm text-slate-500 mt-1">
+                Destinasi, kuliner, tips perjalanan, dan budaya Banyuwangi.
+              </p>
+            </div>
+            <Link
+              href="/artikel"
+              className="inline-flex items-center text-xs sm:text-sm font-semibold text-sky-600 hover:text-sky-700 transition"
+            >
+              <span>Lihat Semua Artikel</span>
+            </Link>
+          </div>
+
+          {/* Category Filter Pills (matching Reference Page 5 & 6) */}
+          <div className="flex items-center gap-2 mb-8 overflow-x-auto pb-2 scrollbar-none">
+            {["Semua", "Destinasi", "Kuliner", "Tips", "Budaya"].map((cat, i) => (
+              <Link
+                key={i}
+                href={cat === "Semua" ? "/artikel" : `/artikel?category=${encodeURIComponent(cat)}`}
+                className={`px-4 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors ${
+                  i === 0
+                    ? "bg-slate-900 text-white"
+                    : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                }`}
+              >
+                {cat}
+              </Link>
+            ))}
+          </div>
+
+          {/* Articles Grid */}
+          {articles.length > 0 ? (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-7">
               {articles.map((art) => (
                 <article
@@ -649,43 +635,48 @@ export default async function HomePage() {
                       </span>
                       <Link
                         href={`/artikel/${encodeURIComponent(art.slug)}`}
-                        className="font-bold text-sky-600 hover:text-sky-700 inline-flex items-center gap-1 group-hover:translate-x-0.5 transition-transform"
+                        className="font-bold text-sky-600 hover:text-sky-700 inline-flex items-center"
                       >
                         <span>Baca Selengkapnya</span>
-                        <span>→</span>
                       </Link>
                     </div>
                   </div>
                 </article>
               ))}
             </div>
-          </div>
-        </section>
-      )}
+          ) : (
+            <div className="p-8 text-center bg-slate-50 rounded-2xl border border-slate-200/80">
+              <p className="text-xs sm:text-sm text-slate-500">
+                Belum ada artikel yang dipublikasikan saat ini.
+              </p>
+            </div>
+          )}
+        </div>
+      </section>
 
-      {/* ─── 8. Section "Call to Action" (Reference Page 4) ─── */}
+      {/* ─── 9. Section "Call to Action" ("Lets Start your Journeys in Banyuwangi") ─── */}
       <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24 w-full">
-        <div className="relative rounded-3xl overflow-hidden bg-[#0c1f38] p-8 sm:p-14 text-center text-white shadow-xl shadow-sky-950/20 border border-white/10">
+        <div className="relative rounded-3xl overflow-hidden bg-gradient-to-r from-[#0a1e36] via-[#0d2a4a] to-[#0a1e36] p-8 sm:p-14 text-center text-white shadow-xl border border-white/10">
           <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight mb-3">
             Lets Start your Journeys in Banyuwangi
           </h2>
-          <p className="text-xs sm:text-sm md:text-base text-slate-300 max-w-xl mx-auto leading-relaxed mb-8">
+          <p className="text-xs sm:text-sm md:text-base text-slate-200 max-w-xl mx-auto leading-relaxed mb-8">
             Hubungi kami sekarang untuk mendapatkan penawaran terbaik. Kami siap membantu merencanakan perjalanan wisata impian Anda di Banyuwangi
           </p>
 
           <div className="flex flex-wrap items-center justify-center gap-3.5">
             <a
-              href="https://wa.me/6281234567890?text=Halo%20Trip%20Banyuwangi,%20saya%20ingin%20merencanakan%20perjalanan"
+              href={`https://wa.me/${process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "6281234567890"}?text=Halo%20Tripture,%20saya%20ingin%20merencanakan%20perjalanan`}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#2ca5cb] hover:bg-[#2593b5] text-white font-bold text-xs sm:text-sm shadow-md transition-all hover:scale-102"
+              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-sky-500 hover:bg-sky-600 text-white font-semibold text-xs sm:text-sm shadow-md transition-all hover:scale-102"
             >
               <WhatsAppIcon className="w-4 h-4 text-white" />
               <span>WhatsApp</span>
             </a>
             <Link
               href="/packages"
-              className="inline-flex items-center px-6 py-2.5 rounded-full bg-transparent hover:bg-white/10 text-white border border-white/40 font-semibold text-xs sm:text-sm transition-all hover:scale-102"
+              className="inline-flex items-center px-6 py-2.5 rounded-full bg-transparent hover:bg-white/10 text-white border border-white/50 font-semibold text-xs sm:text-sm transition-all hover:scale-102"
             >
               View Packages
             </Link>
@@ -693,7 +684,7 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* ─── 9. Footer ─── */}
+      {/* ─── 10. Footer ─── */}
       <Footer />
     </div>
   );

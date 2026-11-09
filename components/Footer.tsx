@@ -71,14 +71,14 @@ export function Footer() {
 
               <div className="space-y-2 text-xs sm:text-sm text-slate-300 leading-relaxed">
                 <p className="max-w-sm">
-                  Perum Gedong Blk. D No.4, Kertosari, Kec. Banyuwangi, Kabupaten Banyuwangi, Jawa Timur 68416
+                  Jl. Kapten Waroka No.08, Tukangkayu, Kec. Banyuwangi, Kabupaten Banyuwangi, Jawa Timur 68416
                 </p>
                 <p>
                   <a
-                    href="mailto:info@tripbanyuwangi.com"
+                    href="mailto:triptureexperience@gmail.com"
                     className="text-sky-400 hover:text-sky-300 transition-colors font-medium"
                   >
-                    info@tripbanyuwangi.com
+                    banyuwangitrip@gmail.com
                   </a>
                 </p>
               </div>
@@ -105,7 +105,7 @@ export function Footer() {
                   </button>
                 </div>
                 {newsletterSent && (
-                  <p className="text-[11px] text-emerald-400 mt-1.5 font-medium animate-fade-in">
+                  <p className="text-[11px] text-sky-400 mt-1.5 font-medium animate-fade-in">
                     ✓ Terima kasih! Kami telah mencatat email Anda untuk info promo terbaru.
                   </p>
                 )}
@@ -129,7 +129,7 @@ export function Footer() {
                   </Link>
                 </li>
                 <li>
-                  <Link href="/#destinations" className="hover:text-sky-400 transition-colors">
+                  <Link href="/destinasi" className="hover:text-sky-400 transition-colors">
                     Destinasi
                   </Link>
                 </li>
@@ -233,10 +233,10 @@ export function Footer() {
             {/* ─── Kolom 5: WhatsApp Action Pill (lg:col-span-2) ─── */}
             <div className="lg:col-span-2 flex flex-col items-start lg:items-end justify-start pt-1">
               <a
-                href="https://wa.me/6281234567890?text=Halo%20Trip%20Banyuwangi"
+                href={`https://wa.me/${process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "6281234567890"}?text=Halo%20Tripture`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#2ca5cb] hover:bg-[#2593b5] text-white font-bold text-xs sm:text-sm shadow-md shadow-[#2ca5cb]/25 transition-all hover:scale-102"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-sky-500 hover:bg-sky-600 text-white font-bold text-xs sm:text-sm shadow-md shadow-sky-500/25 transition-all hover:scale-102"
               >
                 <WhatsAppIcon className="w-4 h-4 text-white" />
                 <span>WhatsApp</span>
@@ -247,7 +247,7 @@ export function Footer() {
           {/* ─── Bottom Copyright & Social Icons Row ─── */}
           <div className="border-t border-white/10 mt-12 pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
             <p className="text-center sm:text-left">
-              © {new Date().getFullYear()} Trip Banyuwangi. All Rights Reserved.
+              © {new Date().getFullYear()} Tripture Experience. All Rights Reserved.
             </p>
 
             <div className="flex items-center gap-4 text-slate-400">

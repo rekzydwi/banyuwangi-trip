@@ -6,8 +6,6 @@ import {
   calculateReadingTime,
   formatArticleDateWib,
   normalizeArticleBlocks,
-  parseArticleDateTime,
-  slugifyArticle,
 } from "./article-cms";
 
 export interface TransformedArticle {
@@ -40,7 +38,35 @@ export interface TransformedArticle {
   updatedAt: string;
 }
 
-export function transformArticle(row: any): TransformedArticle {
+export interface ArticleRowInput {
+  id: string;
+  title: string;
+  slug: string;
+  category: string;
+  excerpt: string;
+  content: unknown;
+  readingTimeMinutes?: number | null;
+  coverImage: string;
+  coverImageAlt?: string | null;
+  coverImagePublicId?: string | null;
+  featured?: boolean | null;
+  status: string;
+  tags?: unknown;
+  seoTitle?: string | null;
+  seoDescription?: string | null;
+  canonicalUrl?: string | null;
+  authorId: string;
+  authorName?: string | null;
+  authorRole?: string | null;
+  authorImage?: string | null;
+  scheduledAt?: Date | string | null;
+  publishedAt?: Date | string | null;
+  views?: number | null;
+  createdAt: Date | string;
+  updatedAt: Date | string;
+}
+
+export function transformArticle(row: ArticleRowInput): TransformedArticle {
   const content = normalizeArticleBlocks(row.content);
   const readingTimeMinutes =
     typeof row.readingTimeMinutes === "number" && row.readingTimeMinutes > 0

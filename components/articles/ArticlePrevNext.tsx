@@ -72,7 +72,7 @@ function PrevNextCard({
       {/* Detail Label */}
       <div className="min-w-0 flex-1">
         <span className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider text-sky-600 mb-0.5">
-          {isPrev ? <span>← Sebelumnya</span> : <span>Berikutnya →</span>}
+          {isPrev ? <span>Sebelumnya</span> : <span>Berikutnya</span>}
         </span>
         <h4 className="text-xs sm:text-sm font-bold text-slate-800 group-hover:text-sky-600 transition-colors line-clamp-2 leading-snug">
           {article.title}

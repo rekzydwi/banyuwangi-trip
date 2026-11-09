@@ -30,37 +30,48 @@ export function ArticleListClient({
   const [pagination, setPagination] = useState<PaginationMeta>(initialPagination);
 
   // Filter States
-  const [selectedCategory, setSelectedCategory] = useState<string>("Semua");
-  const [selectedTag, setSelectedTag] = useState<string>("");
-  const [selectedSort, setSelectedSort] = useState<string>("newest");
-  const [searchQuery, setSearchQuery] = useState<string>("");
-  const [debouncedSearch, setDebouncedSearch] = useState<string>("");
+  const [selectedCategory, setSelectedCategory] = useState<string>(() => {
+    if (typeof window !== "undefined") {
+      const sp = new URLSearchParams(window.location.search);
+      return sp.get("category") || "Semua";
+    }
+    return "Semua";
+  });
+  const [selectedTag, setSelectedTag] = useState<string>(() => {
+    if (typeof window !== "undefined") {
+      const sp = new URLSearchParams(window.location.search);
+      return sp.get("tag") || "";
+    }
+    return "";
+  });
+  const [selectedSort, setSelectedSort] = useState<string>(() => {
+    if (typeof window !== "undefined") {
+      const sp = new URLSearchParams(window.location.search);
+      return sp.get("sort") || "newest";
+    }
+    return "newest";
+  });
+  const [searchQuery, setSearchQuery] = useState<string>(() => {
+    if (typeof window !== "undefined") {
+      const sp = new URLSearchParams(window.location.search);
+      return sp.get("search") || "";
+    }
+    return "";
+  });
+  const [debouncedSearch, setDebouncedSearch] = useState<string>(() => {
+    if (typeof window !== "undefined") {
+      const sp = new URLSearchParams(window.location.search);
+      return sp.get("search") || "";
+    }
+    return "";
+  });
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const isInitialMount = useRef(true);
 
-  // 1. Baca parameter awal dari URL browser saat pertama kali di-mount
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      const sp = new URLSearchParams(window.location.search);
-      const urlCat = sp.get("category");
-      const urlTag = sp.get("tag");
-      const urlSearch = sp.get("search");
-      const urlSort = sp.get("sort");
-
-      if (urlCat) setSelectedCategory(urlCat);
-      if (urlTag) setSelectedTag(urlTag);
-      if (urlSearch) {
-        setSearchQuery(urlSearch);
-        setDebouncedSearch(urlSearch);
-      }
-      if (urlSort) setSelectedSort(urlSort);
-    }
-  }, []);
-
-  // 2. Debounce input pencarian (350ms)
+  // 1. Debounce input pencarian (350ms)
   useEffect(() => {
     const timer = setTimeout(() => {
       setDebouncedSearch(searchQuery);
@@ -124,8 +135,8 @@ export function ArticleListClient({
         if (json.pagination) {
           setPagination(json.pagination);
         }
-      } catch (err: any) {
-        setError(err?.message || "Terjadi kesalahan saat memuat artikel.");
+      } catch (err: unknown) {
+        setError(err instanceof Error ? err.message : "Terjadi kesalahan saat memuat artikel.");
       } finally {
         setLoading(false);
       }
@@ -449,7 +460,7 @@ export function ArticleListClient({
               className="px-3.5 py-2 rounded-xl text-xs font-semibold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition shadow-2xs"
               aria-label="Halaman sebelumnya"
             >
-              ← Prev
+              Sebelumnya
             </button>
 
             {/* Page Number Buttons */}
@@ -483,7 +494,7 @@ export function ArticleListClient({
               className="px-3.5 py-2 rounded-xl text-xs font-semibold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition shadow-2xs"
               aria-label="Halaman berikutnya"
             >
-              Next →
+              Berikutnya
             </button>
           </nav>
         </div>
@@ -576,10 +587,9 @@ function ArticleCard({ article }: { article: TransformedArticle }) {
 
           <Link
             href={`/artikel/${encodeURIComponent(article.slug)}`}
-            className="font-bold text-sky-600 hover:text-sky-700 inline-flex items-center gap-1 group-hover:translate-x-0.5 transition-transform shrink-0"
+            className="font-bold text-sky-600 hover:text-sky-700 inline-flex items-center shrink-0"
           >
             <span>Baca</span>
-            <span>→</span>
           </Link>
         </div>
       </div>

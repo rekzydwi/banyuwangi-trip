@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import dynamic from "next/dynamic";
 
 const MeetingPointPickerMap = dynamic(
@@ -115,73 +115,81 @@ export function TripFormModal({
   const [includeInput, setIncludeInput] = useState("");
   const [excludeInput, setExcludeInput] = useState("");
 
-  // Sync initialData when modal opens
-  useEffect(() => {
-    if (initialData) {
-      setFormData({
-        id: initialData.id,
-        title: initialData.title || "",
-        slug: initialData.slug || "",
-        tagline: initialData.tagline || "",
-        description: initialData.description || "",
-        category: initialData.category || CATEGORY_PRESETS[0],
-        durationDays: initialData.durationDays || 1,
-        durationNights: initialData.durationNights || 0,
-        durationLabel: initialData.durationLabel || "1 Hari",
-        meetingPointName: initialData.meetingPointName || "",
-        meetingPointAddress: initialData.meetingPointAddress || "",
-        meetingPointLat: initialData.meetingPointLat ?? null,
-        meetingPointLng: initialData.meetingPointLng ?? null,
-        includes: Array.isArray(initialData.includes) ? initialData.includes : [],
-        excludes: Array.isArray(initialData.excludes) ? initialData.excludes : [],
-        highlights: Array.isArray(initialData.highlights) ? initialData.highlights : [],
-        termsAndConditions: initialData.termsAndConditions || "",
-        cancellationPolicy: initialData.cancellationPolicy || "",
-        coverImage: initialData.coverImage || "",
-        status: initialData.status === "PUBLISHED" ? "PUBLISHED" : "DRAFT",
-        isFeatured: Boolean(initialData.isFeatured),
-        sortOrder: initialData.sortOrder ?? 0,
-        seoTitle: initialData.seoTitle || "",
-        seoDescription: initialData.seoDescription || "",
-      });
-    } else {
-      setFormData({
-        title: "",
-        slug: "",
-        tagline: "",
-        description: "",
-        category: CATEGORY_PRESETS[0],
-        durationDays: 1,
-        durationNights: 0,
-        durationLabel: "1 Hari",
-        meetingPointName: "",
-        meetingPointAddress: "",
-        meetingPointLat: null,
-        meetingPointLng: null,
-        includes: [
-          "Transportasi Antar-Jemput",
-          "Tiket Masuk Destinasi",
-          "Pemandu Wisata Lokal",
-          "Air Mineral",
-        ],
-        excludes: ["Pengeluaran Pribadi", "Tipping Driver / Guide"],
-        highlights: [],
-        termsAndConditions:
-          "Peserta wajib dalam kondisi kesehatan fisik yang baik dan mematuhi arahan pemandu wisata selama perjalanan.",
-        cancellationPolicy:
-          "Pembatalan lebih dari 7 hari sebelum tanggal tour dikenakan biaya administrasi 10%. Pembatalan kurang dari 3 hari tidak dapat dikembalikan.",
-        coverImage: "",
-        status: "DRAFT",
-        isFeatured: false,
-        sortOrder: 0,
-        seoTitle: "",
-        seoDescription: "",
-      });
+  // Sync initialData when modal opens or initialData changes
+  const [prevTrigger, setPrevTrigger] = useState<{ isOpen: boolean; initialData: typeof initialData }>({
+    isOpen,
+    initialData,
+  });
+
+  if (prevTrigger.isOpen !== isOpen || prevTrigger.initialData !== initialData) {
+    setPrevTrigger({ isOpen, initialData });
+    if (isOpen) {
+      if (initialData) {
+        setFormData({
+          id: initialData.id,
+          title: initialData.title || "",
+          slug: initialData.slug || "",
+          tagline: initialData.tagline || "",
+          description: initialData.description || "",
+          category: initialData.category || CATEGORY_PRESETS[0],
+          durationDays: initialData.durationDays || 1,
+          durationNights: initialData.durationNights || 0,
+          durationLabel: initialData.durationLabel || "1 Hari",
+          meetingPointName: initialData.meetingPointName || "",
+          meetingPointAddress: initialData.meetingPointAddress || "",
+          meetingPointLat: initialData.meetingPointLat ?? null,
+          meetingPointLng: initialData.meetingPointLng ?? null,
+          includes: Array.isArray(initialData.includes) ? initialData.includes : [],
+          excludes: Array.isArray(initialData.excludes) ? initialData.excludes : [],
+          highlights: Array.isArray(initialData.highlights) ? initialData.highlights : [],
+          termsAndConditions: initialData.termsAndConditions || "",
+          cancellationPolicy: initialData.cancellationPolicy || "",
+          coverImage: initialData.coverImage || "",
+          status: initialData.status === "PUBLISHED" ? "PUBLISHED" : "DRAFT",
+          isFeatured: Boolean(initialData.isFeatured),
+          sortOrder: initialData.sortOrder ?? 0,
+          seoTitle: initialData.seoTitle || "",
+          seoDescription: initialData.seoDescription || "",
+        });
+      } else {
+        setFormData({
+          title: "",
+          slug: "",
+          tagline: "",
+          description: "",
+          category: CATEGORY_PRESETS[0],
+          durationDays: 1,
+          durationNights: 0,
+          durationLabel: "1 Hari",
+          meetingPointName: "",
+          meetingPointAddress: "",
+          meetingPointLat: null,
+          meetingPointLng: null,
+          includes: [
+            "Transportasi Antar-Jemput",
+            "Tiket Masuk Destinasi",
+            "Pemandu Wisata Lokal",
+            "Air Mineral",
+          ],
+          excludes: ["Pengeluaran Pribadi", "Tipping Driver / Guide"],
+          highlights: [],
+          termsAndConditions:
+            "Peserta wajib dalam kondisi kesehatan fisik yang baik dan mematuhi arahan pemandu wisata selama perjalanan.",
+          cancellationPolicy:
+            "Pembatalan lebih dari 7 hari sebelum tanggal tour dikenakan biaya administrasi 10%. Pembatalan kurang dari 3 hari tidak dapat dikembalikan.",
+          coverImage: "",
+          status: "DRAFT",
+          isFeatured: false,
+          sortOrder: 0,
+          seoTitle: "",
+          seoDescription: "",
+        });
+      }
+      setErrorBanner(null);
+      setFieldErrors({});
+      setActiveTab("general");
     }
-    setErrorBanner(null);
-    setFieldErrors({});
-    setActiveTab("general");
-  }, [initialData, isOpen]);
+  }
 
   if (!isOpen) return null;
 
@@ -1202,7 +1210,7 @@ export function TripFormModal({
                   }}
                   className="px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 border border-slate-300 hover:bg-slate-50 transition cursor-pointer"
                 >
-                  ← Kembali
+                  Kembali
                 </button>
               )}
 
@@ -1216,7 +1224,7 @@ export function TripFormModal({
                   }}
                   className="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-slate-800 hover:bg-slate-900 transition cursor-pointer"
                 >
-                  Lanjut →
+                  Lanjut
                 </button>
               ) : (
                 <button

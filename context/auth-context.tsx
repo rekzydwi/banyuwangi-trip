@@ -120,7 +120,16 @@ function AuthProviderInner({ children }: { children: React.ReactNode }) {
 
   // Refresh saat pertama kali mount
   useEffect(() => {
-    void refreshUser();
+    let ignore = false;
+    const loadUser = async () => {
+      await refreshUser();
+    };
+    if (!ignore) {
+      void loadUser();
+    }
+    return () => {
+      ignore = true;
+    };
   }, [refreshUser]);
 
   // ─── login ──────────────────────────────────────────────────────────────────

@@ -89,7 +89,7 @@ export default async function TripDetailPage({ params }: PageProps) {
               href="/#paket-wisata"
               className="btn-primary text-xs sm:text-sm font-bold px-5 py-2.5 rounded-xl inline-flex items-center gap-2 shadow-sm"
             >
-              <span>← Kembali ke Katalog Paket</span>
+              <span>Kembali ke Katalog Paket</span>
             </Link>
           </div>
         </main>
@@ -154,7 +154,7 @@ export default async function TripDetailPage({ params }: PageProps) {
             href="/#paket-wisata"
             className="inline-flex items-center gap-1.5 font-bold text-primary-600 hover:text-primary-700 transition-colors ml-auto sm:ml-0"
           >
-            <span>← Kembali ke Katalog</span>
+            <span>Kembali ke Katalog</span>
           </Link>
         </div>
       </section>
@@ -448,6 +448,7 @@ export default async function TripDetailPage({ params }: PageProps) {
           ══════════════════════════════════════════════════════════ */}
           <div className="lg:col-span-5 xl:col-span-4 w-full">
             <TripBookingWidget
+              tripId={trip.id}
               tripTitle={trip.title}
               tripSlug={trip.slug}
               meetingPointName={trip.meetingPointName}
@@ -476,10 +477,9 @@ export default async function TripDetailPage({ params }: PageProps) {
               </div>
               <Link
                 href="/artikel"
-                className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-emerald-700 hover:text-emerald-800 shrink-0 transition"
+                className="inline-flex items-center text-xs sm:text-sm font-bold text-sky-700 hover:text-sky-800 shrink-0 transition"
               >
                 <span>Lihat Semua Artikel</span>
-                <span aria-hidden="true">→</span>
               </Link>
             </div>
 
@@ -519,9 +519,8 @@ export default async function TripDetailPage({ params }: PageProps) {
                       </p>
                     </div>
 
-                    <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-emerald-700 group-hover:text-emerald-800">
+                    <div className="pt-2 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-sky-700 group-hover:text-sky-800">
                       <span>Baca Panduan</span>
-                      <span className="transform group-hover:translate-x-1 transition duration-150">→</span>
                     </div>
                   </div>
                 </Link>

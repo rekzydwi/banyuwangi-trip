@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { Prisma } from "@prisma/client";
 import { requireAdmin, formatAuthError } from "@/lib/auth";
 import {
   ArticleCreateSchema,
@@ -7,7 +8,7 @@ import {
   parseArticleDateTime,
   slugifyArticle,
 } from "@/lib/article-cms";
-import { getAdminArticles, syncScheduledArticles } from "@/lib/article-db";
+import { getAdminArticles } from "@/lib/article-db";
 
 export async function GET(request: NextRequest) {
   try {
@@ -116,7 +117,7 @@ export async function POST(request: NextRequest) {
         title: input.title,
         slug: baseSlug,
         excerpt: input.excerpt,
-        content: input.content as any,
+        content: input.content as unknown as Prisma.InputJsonValue,
         coverImage: input.coverImage,
         coverImagePublicId: input.coverImagePublicId || null,
         coverImageAlt: input.coverImageAlt || null,

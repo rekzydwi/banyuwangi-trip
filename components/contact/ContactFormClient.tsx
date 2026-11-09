@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 
-// ─── WhatsApp Icon ────────────────────────────────────────────────────────────
 function WhatsAppIcon({ className = "w-4 h-4 shrink-0" }: { className?: string }) {
   return (
     <svg className={className} fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -13,86 +12,215 @@ function WhatsAppIcon({ className = "w-4 h-4 shrink-0" }: { className?: string }
 
 export function ContactFormClient() {
   const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
+  const [subject, setSubject] = useState("");
   const [message, setMessage] = useState("");
+  const [hp, setHp] = useState(""); // Honeypot anti-spam
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const [loading, setLoading] = useState(false);
+  const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!name.trim() || !email.trim() || !phone.trim() || !message.trim()) {
+      setErrorMsg("Mohon lengkapi seluruh kolom formulir yang wajib diisi.");
+      return;
+    }
 
-    const formattedText = `Halo Trip Banyuwangi,
-Nama: ${name.trim()}
-Nomor WhatsApp: ${phone.trim()}
-Pesan: ${message.trim()}`;
+    try {
+      setLoading(true);
+      setErrorMsg(null);
+      setSuccessMsg(null);
 
-    const encoded = encodeURIComponent(formattedText);
-    const waUrl = `https://wa.me/6281234567890?text=${encoded}`;
+      const res = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: name.trim(),
+          email: email.trim(),
+          phone: phone.trim(),
+          subject: subject.trim() || undefined,
+          message: message.trim(),
+          hp,
+        }),
+      });
 
+      const json = await res.json().catch(() => null);
+
+      if (!res.ok) {
+        throw new Error(json?.message || "Gagal mengirim pesan kontak.");
+      }
+
+      setSuccessMsg(
+        json?.message ||
+          "Terima kasih! Pesan Anda berhasil dikirim ke tim admin Banyuwangi Trip. Kami akan segera menghubungi Anda."
+      );
+      setName("");
+      setEmail("");
+      setPhone("");
+      setSubject("");
+      setMessage("");
+    } catch (err: unknown) {
+      setErrorMsg(
+        err instanceof Error ? err.message : "Terjadi kesalahan saat mengirim pesan."
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleOpenWhatsApp = () => {
+    const formattedText = `Halo Admin Banyuwangi Trip,
+Nama: ${name.trim() || "(Belum diisi)"}
+Email: ${email.trim() || "-"}
+Topik: ${subject.trim() || "Konsultasi Perjalanan"}
+Pesan: ${message.trim() || "Saya ingin bertanya mengenai paket wisata Banyuwangi."}`;
+
+    const waNum = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "6281234567890";
+    const waUrl = `https://wa.me/${waNum}?text=${encodeURIComponent(formattedText)}`;
     if (typeof window !== "undefined") {
       window.open(waUrl, "_blank", "noopener,noreferrer");
     }
   };
 
   return (
-    <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-xs">
-      <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight mb-1">
-        Kirim Pesan
-      </h2>
-      <p className="text-xs text-slate-500 mb-6">
-        Isi form di bawah, pesan akan dikirim langsung ke WhatsApp kami.
-      </p>
+    <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-xs space-y-5">
+      <div>
+        <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
+          Kirim Pesan & Konsultasi
+        </h2>
+        <p className="text-xs text-slate-500 mt-1">
+          Sampaikan pertanyaan atau rencana liburan Anda, tim kami akan merespons melalui WhatsApp atau email resmi.
+        </p>
+      </div>
+
+      {successMsg && (
+        <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 space-y-2">
+          <p className="font-bold flex items-center gap-1.5 text-emerald-950">
+            <span>✓</span>
+            <span>Pesan Terkirim</span>
+          </p>
+          <p>{successMsg}</p>
+        </div>
+      )}
+
+      {errorMsg && (
+        <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800">
+          {errorMsg}
+        </div>
+      )}
 
       <form onSubmit={handleSubmit} className="space-y-4">
+        {/* Honeypot field (hidden from humans, catches bots) */}
+        <input
+          type="text"
+          name="hp"
+          value={hp}
+          onChange={(e) => setHp(e.target.value)}
+          className="hidden"
+          tabIndex={-1}
+          autoComplete="off"
+        />
+
         <div>
           <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-            Nama
+            Nama Lengkap <span className="text-rose-500">*</span>
           </label>
           <input
             type="text"
             required
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="Nama lengkap"
-            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs sm:text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-sky-500 focus:bg-white transition"
+            placeholder="Contoh: Sarah Wijaya"
+            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs sm:text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-emerald-500 focus:bg-white transition"
           />
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+              Alamat Email <span className="text-rose-500">*</span>
+            </label>
+            <input
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="nama@email.com"
+              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs sm:text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-emerald-500 focus:bg-white transition"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+              Nomor WhatsApp / HP <span className="text-rose-500">*</span>
+            </label>
+            <input
+              type="tel"
+              required
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              placeholder="08123456789"
+              className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs sm:text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-emerald-500 focus:bg-white transition"
+            />
+          </div>
         </div>
 
         <div>
           <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-            Nomor WhatsApp
+            Topik / Subjek Pertanyaan
           </label>
           <input
-            type="tel"
-            required
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            placeholder="08xxxxxxxxxx"
-            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs sm:text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-sky-500 focus:bg-white transition"
+            type="text"
+            value={subject}
+            onChange={(e) => setSubject(e.target.value)}
+            placeholder="Contoh: Rencana Private Trip Keluarga 4 Orang"
+            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs sm:text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-emerald-500 focus:bg-white transition"
           />
         </div>
 
         <div>
           <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-            Pesan
+            Detail Pesan <span className="text-rose-500">*</span>
           </label>
           <textarea
             required
             rows={4}
             value={message}
             onChange={(e) => setMessage(e.target.value)}
-            placeholder="Ceritakan rencana perjalanan atau pertanyaan Anda..."
-            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs sm:text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-sky-500 focus:bg-white transition resize-none"
+            placeholder="Ceritakan rencana perjalanan Anda, tanggal yang diinginkan, atau pertanyaan spesifik..."
+            className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 text-xs sm:text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:border-emerald-500 focus:bg-white transition resize-none"
           />
         </div>
 
-        <button
-          type="submit"
-          className="w-full inline-flex items-center justify-center gap-2 py-3 px-6 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs sm:text-sm transition-all shadow-md shadow-emerald-500/20 active:scale-98 cursor-pointer"
-        >
-          <WhatsAppIcon className="w-4 h-4 text-white" />
-          <span>Kirim via WhatsApp</span>
-        </button>
+        <div className="flex flex-col sm:flex-row gap-3 pt-2">
+          <button
+            type="submit"
+            disabled={loading}
+            className="flex-1 inline-flex items-center justify-center gap-2 py-3 px-6 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm transition-all shadow-md active:scale-98 cursor-pointer disabled:opacity-50"
+          >
+            {loading ? (
+              <>
+                <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                <span>Mengirim Pesan...</span>
+              </>
+            ) : (
+              <span>Kirim Pesan Formulir</span>
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={handleOpenWhatsApp}
+            className="inline-flex items-center justify-center gap-2 py-3 px-5 rounded-xl border border-emerald-600 text-emerald-700 hover:bg-emerald-50 font-bold text-xs sm:text-sm transition cursor-pointer"
+          >
+            <WhatsAppIcon className="w-4 h-4 text-emerald-600" />
+            <span>Chat WhatsApp</span>
+          </button>
+        </div>
       </form>
     </div>
   );
 }
-

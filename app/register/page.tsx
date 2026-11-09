@@ -32,7 +32,7 @@ export default function RegisterPage() {
   function handleGoogleDaftar() {
     setPesanError("");
     setGoogleMemuat(true);
-    window.location.href = "/api/auth/google";
+    window.location.href = window.location.origin + "/api/auth/google";
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -284,9 +284,9 @@ export default function RegisterPage() {
 
         <Link
           href="/"
-          className="mt-5 block text-center text-sm text-slate-500 hover:text-emerald-700"
+          className="mt-5 block text-center text-sm text-slate-500 hover:text-sky-600"
         >
-          ← Kembali ke beranda
+          Kembali ke beranda
         </Link>
       </section>
     </main>

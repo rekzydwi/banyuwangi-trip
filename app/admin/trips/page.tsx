@@ -58,7 +58,7 @@ async function AdminTripsPageContent() {
               href="/admin"
               className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-xs transition hover:bg-slate-50"
             >
-              ← Dashboard
+              Dashboard
             </Link>
             <Link
               href="/"

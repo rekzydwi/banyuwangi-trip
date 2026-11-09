@@ -30,7 +30,7 @@ export function PackageListingView({
   categoryCardTitle,
   categoryCardDesc,
   sectionHeading,
-  sectionSubheading = "Discover the most sought-after locations for your next adventure",
+  sectionSubheading = "Pilihan paket perjalanan terbaik dengan pemandu lokal berpengalaman dan fasilitas lengkap.",
   trips,
   emptyStateTitle = "Belum Ada Paket Wisata Pada Kategori Ini",
   emptyStateDesc = "Paket wisata untuk kategori ini sedang disiapkan oleh tim Trip Banyuwangi. Silakan periksa kategori lain atau hubungi admin via WhatsApp untuk pesanan kustom.",
@@ -47,15 +47,15 @@ export function PackageListingView({
           </h1>
           <nav aria-label="Breadcrumb" className="text-xs sm:text-sm text-slate-400">
             <Link href="/" className="hover:text-white transition">
-              Home
+              Beranda
             </Link>{" "}
             &gt;{" "}
             <Link href="/packages" className="hover:text-white transition">
-              Paket Trip
+              Paket Wisata
             </Link>{" "}
             {breadcrumbLabel !== "Semua Paket" && (
               <>
-                &gt; <span className="text-sky-400 font-semibold">{breadcrumbLabel}</span>
+                &gt; <span className="text-emerald-400 font-semibold">{breadcrumbLabel}</span>
               </>
             )}
           </nav>
@@ -125,29 +125,29 @@ export function PackageListingView({
 
       {/* ─── Call to Action Section (Reference Page 4) ─── */}
       <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pb-14 sm:pb-20 w-full">
-        <div className="relative rounded-3xl overflow-hidden bg-[#0c1f38] p-8 sm:p-14 text-center text-white shadow-xl shadow-sky-950/20 border border-white/10">
+        <div className="relative rounded-3xl overflow-hidden bg-gradient-to-r from-emerald-950 via-slate-900 to-teal-950 p-8 sm:p-14 text-center text-white shadow-xl border border-white/10">
           <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight mb-3">
-            Lets Start your Journeys in Banyuwangi
+            Mulai Petualangan Anda di Banyuwangi
           </h2>
-          <p className="text-xs sm:text-sm md:text-base text-slate-300 max-w-xl mx-auto leading-relaxed mb-8">
-            Hubungi kami sekarang untuk mendapatkan penawaran terbaik. Kami siap membantu merencanakan perjalanan wisata impian Anda di Banyuwangi
+          <p className="text-xs sm:text-sm md:text-base text-slate-200 max-w-xl mx-auto leading-relaxed mb-8">
+            Hubungi tim lokal kami untuk mendapatkan penawaran terbaik dan rekomendasi itinerary sesuai keinginan Anda.
           </p>
 
           <div className="flex flex-wrap items-center justify-center gap-3.5">
             <a
-              href="https://wa.me/6281234567890?text=Halo%20Trip%20Banyuwangi,%20saya%20ingin%20merencanakan%20perjalanan"
+              href={`https://wa.me/${process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "6281234567890"}?text=Halo%20Admin%20Banyuwangi%20Trip,%20saya%20ingin%20konsultasi%20paket%20wisata`}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#2ca5cb] hover:bg-[#2593b5] text-white font-bold text-xs sm:text-sm shadow-md transition-all hover:scale-102"
+              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm shadow-md transition-all hover:scale-102"
             >
               <WhatsAppIcon className="w-4 h-4 text-white" />
-              <span>WhatsApp</span>
+              <span>WhatsApp Resmi</span>
             </a>
             <Link
-              href="/packages"
-              className="inline-flex items-center px-6 py-2.5 rounded-full bg-transparent hover:bg-white/10 text-white border border-white/30 font-semibold text-xs sm:text-sm transition-all hover:scale-102"
+              href="/contact"
+              className="inline-flex items-center px-6 py-2.5 rounded-full bg-white/10 hover:bg-white/20 text-white border border-white/30 font-semibold text-xs sm:text-sm transition-all hover:scale-102"
             >
-              View Packages
+              Hubungi Kami
             </Link>
           </div>
         </div>

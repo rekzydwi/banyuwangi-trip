@@ -41,7 +41,7 @@ const FALLBACK_IMAGE =
 
 export default function AccountOverviewPage() {
   const router = useRouter();
-  const { user, loading: authLoading, logout } = useAuth();
+  const { user, loading: authLoading, logout, refreshUser } = useAuth();
 
   const [bookingCounts, setBookingCounts] = useState<BookingCounts>({
     total: 0,
@@ -53,6 +53,65 @@ export default function AccountOverviewPage() {
   const [recentBookings, setRecentBookings] = useState<BookingSummaryItem[]>([]);
   const [loadingData, setLoadingData] = useState<boolean>(true);
   const [dataError, setDataError] = useState<string | null>(null);
+
+  // Edit Profile Modal State
+  const [isEditProfileOpen, setIsEditProfileOpen] = useState(false);
+  const [editName, setEditName] = useState("");
+  const [editPhone, setEditPhone] = useState("");
+  const [updatingProfile, setUpdatingProfile] = useState(false);
+  const [profileError, setProfileError] = useState<string | null>(null);
+  const [profileSuccess, setProfileSuccess] = useState<string | null>(null);
+
+  const openEditModal = () => {
+    if (user) {
+      setEditName(user.name);
+      setEditPhone(user.phone || "");
+    }
+    setProfileError(null);
+    setProfileSuccess(null);
+    setIsEditProfileOpen(true);
+  };
+
+  const handleUpdateProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editName.trim() || editName.trim().length < 2) {
+      setProfileError("Nama minimal 2 karakter.");
+      return;
+    }
+    try {
+      setUpdatingProfile(true);
+      setProfileError(null);
+
+      const res = await fetch("/api/auth/me", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          name: editName.trim(),
+          phone: editPhone.trim() || null,
+        }),
+      });
+
+      const json = await res.json().catch(() => null);
+
+      if (!res.ok) {
+        throw new Error(json?.message || "Gagal memperbarui profil akun");
+      }
+
+      setProfileSuccess("Profil berhasil diperbarui!");
+      await refreshUser();
+      setTimeout(() => {
+        setIsEditProfileOpen(false);
+        setProfileSuccess(null);
+      }, 1200);
+    } catch (err: unknown) {
+      setProfileError(
+        err instanceof Error ? err.message : "Terjadi kendala saat memperbarui profil"
+      );
+    } finally {
+      setUpdatingProfile(false);
+    }
+  };
 
   // Redirect ke /login jika tidak terautentikasi setelah sesi selesai dimuat
   useEffect(() => {
@@ -158,10 +217,9 @@ export default function AccountOverviewPage() {
 
           <Link
             href="/account/bookings"
-            className="font-bold text-primary-600 hover:text-primary-700 transition-colors inline-flex items-center gap-1"
+            className="font-bold text-primary-600 hover:text-primary-700 transition-colors inline-flex items-center"
           >
             <span>Lihat Semua Pesanan</span>
-            <span>→</span>
           </Link>
         </div>
       </section>
@@ -221,12 +279,22 @@ export default function AccountOverviewPage() {
               </div>
             </div>
 
-            <div className="flex items-center gap-2.5 pt-4 sm:pt-0 border-t sm:border-t-0 border-slate-100">
+            <div className="flex flex-wrap items-center gap-2.5 pt-4 sm:pt-0 border-t sm:border-t-0 border-slate-100">
+              <button
+                type="button"
+                onClick={openEditModal}
+                className="btn-secondary text-xs font-semibold py-2.5 px-3.5 rounded-xl cursor-pointer flex items-center gap-1.5"
+              >
+                <svg className="w-3.5 h-3.5 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                </svg>
+                <span>Ubah Profil</span>
+              </button>
               <Link
                 href="/account/bookings"
                 className="btn-primary text-xs font-bold py-2.5 px-4 rounded-xl shadow-xs"
               >
-                Buka Pesanan Saya →
+                Buka Pesanan Saya
               </Link>
             </div>
           </div>
@@ -334,7 +402,7 @@ export default function AccountOverviewPage() {
                   href="/account/bookings"
                   className="text-xs font-bold text-primary-600 hover:text-primary-700"
                 >
-                  Lihat Selengkapnya ({bookingCounts.total}) →
+                  Lihat Selengkapnya ({bookingCounts.total})
                 </Link>
               )}
             </div>
@@ -436,10 +504,9 @@ export default function AccountOverviewPage() {
                         </div>
                         <Link
                           href="/account/bookings"
-                          className="text-xs font-semibold text-primary-600 hover:text-primary-700 mt-1 inline-flex items-center gap-1"
+                          className="text-xs font-semibold text-primary-600 hover:text-primary-700 mt-1 inline-flex items-center"
                         >
                           <span>Rincian di Pesanan</span>
-                          <span>→</span>
                         </Link>
                       </div>
                     </div>
@@ -466,6 +533,106 @@ export default function AccountOverviewPage() {
             </button>
           </div>
         </div>
+
+        {/* Modal Ubah Profil */}
+        {isEditProfileOpen && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs animate-fade-in"
+          >
+            <div className="bg-white rounded-2xl border border-slate-200 max-w-md w-full p-5 sm:p-6 shadow-2xl space-y-4">
+              <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+                <h3 className="text-base font-bold text-slate-900">
+                  Ubah Profil Pengguna
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setIsEditProfileOpen(false)}
+                  className="text-slate-400 hover:text-slate-600 p-1 cursor-pointer"
+                >
+                  ✕
+                </button>
+              </div>
+
+              {profileSuccess && (
+                <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 font-semibold text-center">
+                  {profileSuccess}
+                </div>
+              )}
+
+              {profileError && (
+                <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800 font-medium">
+                  {profileError}
+                </div>
+              )}
+
+              <form onSubmit={handleUpdateProfile} className="space-y-4 text-xs">
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">
+                    Alamat Email (Akun)
+                  </label>
+                  <input
+                    type="email"
+                    disabled
+                    value={user.email}
+                    className="w-full px-3 py-2 bg-slate-100 border border-slate-200 rounded-xl text-slate-500 cursor-not-allowed"
+                  />
+                  <span className="text-[10px] text-slate-400 mt-0.5 block">
+                    Email terikat dengan identitas masuk dan tidak dapat diubah
+                  </span>
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">
+                    Nama Lengkap <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={editName}
+                    onChange={(e) => setEditName(e.target.value)}
+                    placeholder="Nama lengkap Anda"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-xl focus:ring-2 focus:ring-primary-500 focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">
+                    Nomor WhatsApp / HP
+                  </label>
+                  <input
+                    type="tel"
+                    value={editPhone}
+                    onChange={(e) => setEditPhone(e.target.value)}
+                    placeholder="Contoh: 08123456789"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-xl focus:ring-2 focus:ring-primary-500 focus:outline-none"
+                  />
+                  <span className="text-[10px] text-slate-400 mt-0.5 block">
+                    Digunakan untuk koordinasi reservasi dan konfirmasi penjemputan
+                  </span>
+                </div>
+
+                <div className="flex gap-2 pt-2">
+                  <button
+                    type="submit"
+                    disabled={updatingProfile}
+                    className="flex-1 btn-primary text-xs font-bold py-2.5 rounded-xl shadow-sm cursor-pointer disabled:opacity-50"
+                  >
+                    {updatingProfile ? "Menyimpan..." : "Simpan Perubahan"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setIsEditProfileOpen(false)}
+                    className="btn-secondary text-xs font-semibold py-2.5 px-4 rounded-xl cursor-pointer"
+                  >
+                    Batal
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
       </main>
 
       <Footer />

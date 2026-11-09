@@ -13,6 +13,7 @@ export function AdminSidebar({ admin, currentPath = "/admin" }: AdminSidebarProp
   const isDashboard = currentPath === "/admin";
   const isTrips = currentPath.startsWith("/admin/trips");
   const isArticles = currentPath.startsWith("/admin/articles");
+  const isBookings = currentPath.startsWith("/admin/bookings");
 
   return (
     <aside className="w-full md:w-64 bg-white border-r border-slate-200 shrink-0 flex flex-col">
@@ -155,28 +156,30 @@ export function AdminSidebar({ admin, currentPath = "/admin" }: AdminSidebarProp
           </span>
         </div>
 
-        {/* Pemesanan Link (Segera Hadir) */}
-        <div className="flex items-center justify-between px-3 py-2.5 rounded-xl text-slate-700 hover:bg-slate-100 transition-colors text-sm font-medium">
-          <div className="flex items-center gap-3">
-            <svg
-              className="w-5 h-5 text-slate-500 shrink-0"
-              fill="none"
-              viewBox="0 0 24 24"
-              stroke="currentColor"
-              strokeWidth={2}
-            >
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-3.75 3h15a2.25 2.25 0 0 0 2.25-2.25V6.75A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25v10.5A2.25 2.25 0 0 0 4.5 19.5Z"
-              />
-            </svg>
-            <span>Pemesanan</span>
-          </div>
-          <span className="text-[10px] font-semibold bg-slate-100 text-slate-600 px-2 py-0.5 rounded-md">
-            Segera Hadir
-          </span>
-        </div>
+        {/* Pemesanan Link */}
+        <Link
+          href="/admin/bookings"
+          className={`flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium text-sm transition-colors ${
+            isBookings
+              ? "bg-emerald-600 text-white shadow-sm shadow-emerald-600/20"
+              : "text-slate-700 hover:bg-slate-100"
+          }`}
+        >
+          <svg
+            className={`w-5 h-5 shrink-0 ${isBookings ? "text-white" : "text-slate-500"}`}
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            strokeWidth={2}
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              d="M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-3.75 3h15a2.25 2.25 0 0 0 2.25-2.25V6.75A2.25 2.25 0 0 0 19.5 4.5h-15a2.25 2.25 0 0 0-2.25 2.25v10.5A2.25 2.25 0 0 0 4.5 19.5Z"
+            />
+          </svg>
+          <span>Pemesanan</span>
+        </Link>
 
         <p className="px-3 pt-5 pb-1 text-[11px] font-bold uppercase tracking-wider text-slate-400">
           Tautan Cepat

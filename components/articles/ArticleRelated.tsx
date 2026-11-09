@@ -63,10 +63,9 @@ function RelatedCard({ article }: { article: TransformedArticle }) {
           </span>
           <Link
             href={`/artikel/${article.slug}`}
-            className="font-bold text-sky-600 hover:text-sky-700 inline-flex items-center gap-1 group-hover:translate-x-0.5 transition-transform"
+            className="font-bold text-sky-600 hover:text-sky-700 inline-flex items-center"
           >
             <span>Baca</span>
-            <span>→</span>
           </Link>
         </div>
       </div>
@@ -92,10 +91,9 @@ export function ArticleRelated({ articles }: ArticleRelatedProps) {
         </div>
         <Link
           href="/artikel"
-          className="text-xs font-semibold text-slate-600 hover:text-sky-600 transition inline-flex items-center gap-1"
+          className="text-xs font-semibold text-slate-600 hover:text-sky-600 transition inline-flex items-center"
         >
           <span>Lihat Semua Artikel</span>
-          <span>→</span>
         </Link>
       </div>
 

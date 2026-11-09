@@ -33,7 +33,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    if (!ALLOWED_IMAGE_MIME_TYPES.includes(file.type as any)) {
+    if (!(ALLOWED_IMAGE_MIME_TYPES as readonly string[]).includes(file.type)) {
       return NextResponse.json(
         {
           error: `Format gambar '${file.type}' tidak didukung. Harap gunakan format JPG, PNG, atau WebP.`,
@@ -71,7 +71,7 @@ export async function POST(request: NextRequest) {
       },
       { status: 201 }
     );
-  } catch (error: any) {
+  } catch (error: unknown) {
     const authErr = formatAuthError(error);
     if (authErr.status !== 500) {
       return NextResponse.json(
@@ -81,8 +81,9 @@ export async function POST(request: NextRequest) {
     }
 
     console.error("[POST /api/admin/articles/upload error]:", error);
+    const errorMsg = error instanceof Error ? error.message : "Gagal mengunggah gambar ke server";
     return NextResponse.json(
-      { error: error?.message || "Gagal mengunggah gambar ke server" },
+      { error: errorMsg },
       { status: 500 }
     );
   }

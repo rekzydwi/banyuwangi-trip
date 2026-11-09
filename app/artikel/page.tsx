@@ -91,10 +91,9 @@ export default async function ArticlesPage() {
 
                   <Link
                     href={`/artikel/${featuredArticle.slug}`}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs sm:text-sm shadow-md transition-all active:scale-98"
+                    className="inline-flex items-center px-5 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs sm:text-sm shadow-md transition-all active:scale-98"
                   >
                     <span>Baca Artikel</span>
-                    <span>→</span>
                   </Link>
                 </div>
               </div>

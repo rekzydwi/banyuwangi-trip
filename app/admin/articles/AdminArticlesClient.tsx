@@ -2,8 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
-import Image from "next/image";
-import { type ArticleStatusValue, PREDEFINED_CATEGORIES } from "@/lib/article-cms";
+import { type ArticleBlock, type ArticleStatusValue, PREDEFINED_CATEGORIES } from "@/lib/article-cms";
 import { ArticleContentRenderer } from "@/components/articles/ArticleContentRenderer";
 
 interface ArticleItem {
@@ -24,7 +23,7 @@ interface ArticleItem {
   authorName: string;
   authorRole: string | null;
   authorImage: string | null;
-  content: any[];
+  content: ArticleBlock[];
   scheduledAt: string | null;
   publishedAt: string | null;
   views?: number;
@@ -119,11 +118,13 @@ export function AdminArticlesClient() {
     }
   };
 
-  // Reset pilihan ketika tab status, kategori, pencarian, atau halaman berubah
-  // agar artikel yang tersembunyi/tidak terlihat tidak diam-diam tetap terpilih
-  useEffect(() => {
+  // Reset pilihan ketika tab status, kategori, pencarian, atau halaman berubah selama render
+  const filtersKey = `${statusFilter}|${categoryFilter}|${debouncedSearch}|${pagination.page}`;
+  const [prevFiltersKey, setPrevFiltersKey] = useState(filtersKey);
+  if (prevFiltersKey !== filtersKey) {
+    setPrevFiltersKey(filtersKey);
     setSelectedIds([]);
-  }, [statusFilter, categoryFilter, debouncedSearch, pagination.page]);
+  }
 
   const handleBulkAction = async (action: "publish" | "archive" | "draft" | "delete") => {
     if (selectedIds.length === 0) return;
@@ -146,8 +147,9 @@ export function AdminArticlesClient() {
       setSelectedIds([]);
       setConfirmBulkDelete(false);
       fetchArticles();
-    } catch (err: any) {
-      showNotification("error", err?.message || "Terjadi kesalahan aksi massal");
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Terjadi kesalahan aksi massal";
+      showNotification("error", msg);
     } finally {
       setIsBulkOperating(false);
     }
@@ -203,15 +205,25 @@ export function AdminArticlesClient() {
       if (json.counts) {
         setCounts(json.counts);
       }
-    } catch (err: any) {
-      setError(err.message || "Terjadi kesalahan saat memuat artikel.");
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Terjadi kesalahan saat memuat artikel.";
+      setError(msg);
     } finally {
       setLoading(false);
     }
   }, [pagination.page, pagination.perPage, debouncedSearch, statusFilter, categoryFilter]);
 
   useEffect(() => {
-    fetchArticles();
+    let ignore = false;
+    const run = async () => {
+      if (!ignore) {
+        await fetchArticles();
+      }
+    };
+    void run();
+    return () => {
+      ignore = true;
+    };
   }, [fetchArticles]);
 
   // Handle Hapus Artikel
@@ -232,8 +244,9 @@ export function AdminArticlesClient() {
       showNotification("success", `Artikel "${deletingArticle.title}" berhasil dihapus.`);
       setDeletingArticle(null);
       fetchArticles();
-    } catch (err: any) {
-      showNotification("error", err.message || "Gagal menghapus artikel.");
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Gagal menghapus artikel.";
+      showNotification("error", msg);
     } finally {
       setIsDeleting(false);
     }
@@ -718,7 +731,7 @@ export function AdminArticlesClient() {
                 onClick={() => setPagination((p) => ({ ...p, page: p.page - 1 }))}
                 className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 disabled:opacity-30 cursor-pointer disabled:cursor-not-allowed"
               >
-                ← Sebelumnya
+                Sebelumnya
               </button>
 
               <button
@@ -727,7 +740,7 @@ export function AdminArticlesClient() {
                 onClick={() => setPagination((p) => ({ ...p, page: p.page + 1 }))}
                 className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 disabled:opacity-30 cursor-pointer disabled:cursor-not-allowed"
               >
-                Selanjutnya →
+                Selanjutnya
               </button>
             </div>
           </div>

@@ -56,7 +56,7 @@ export async function POST(request: NextRequest) {
       message: "Dokumen Word berhasil diurai menjadi blok artikel",
       data: parsed,
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     const authErr = formatAuthError(error);
     if (authErr.status !== 500) {
       return NextResponse.json(
@@ -66,8 +66,9 @@ export async function POST(request: NextRequest) {
     }
 
     console.error("[POST /api/admin/articles/import error]:", error);
+    const errorMsg = error instanceof Error ? error.message : "Gagal mengurai dokumen Word .docx";
     return NextResponse.json(
-      { error: error?.message || "Gagal mengurai dokumen Word .docx" },
+      { error: errorMsg },
       { status: 500 }
     );
   }

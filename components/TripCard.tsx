@@ -192,9 +192,8 @@ export function TripCard({ trip }: TripCardProps) {
           )}
 
           {/* CTA Action Pill */}
-          <span className="inline-flex items-center gap-1 text-xs font-bold text-primary-600 bg-primary-50 px-2.5 py-1.5 rounded-lg group-hover:bg-primary-600 group-hover:text-white transition-colors">
+          <span className="inline-flex items-center text-xs font-bold text-primary-600 bg-primary-50 px-3 py-1.5 rounded-lg group-hover:bg-primary-600 group-hover:text-white transition-colors">
             <span>Detail Trip</span>
-            <span className="transform transition-transform group-hover:translate-x-0.5">→</span>
           </span>
         </div>
       </div>

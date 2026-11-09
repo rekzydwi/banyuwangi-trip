@@ -4,6 +4,8 @@ import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { TripFormModal, type TripFormData } from "./TripFormModal";
 import { TripDeleteModal } from "./TripDeleteModal";
+import { TripTiersModal } from "./TripTiersModal";
+import { TripSchedulesModal } from "./TripSchedulesModal";
 
 interface PackageTierSummary {
   id: string;
@@ -89,6 +91,46 @@ export function AdminTripsClient() {
     slug: string;
   } | null>(null);
 
+  const [isTiersOpen, setIsTiersOpen] = useState(false);
+  const [selectedTripForTiers, setSelectedTripForTiers] = useState<{
+    id: string;
+    title: string;
+    slug: string;
+    category?: string;
+    durationLabel?: string;
+  } | null>(null);
+
+  function handleManageTiers(trip: TripItem) {
+    setSelectedTripForTiers({
+      id: trip.id,
+      title: trip.title,
+      slug: trip.slug,
+      category: trip.category,
+      durationLabel: trip.durationLabel,
+    });
+    setIsTiersOpen(true);
+  }
+
+  const [isSchedulesOpen, setIsSchedulesOpen] = useState(false);
+  const [selectedTripForSchedules, setSelectedTripForSchedules] = useState<{
+    id: string;
+    title: string;
+    slug: string;
+    category?: string;
+    durationLabel?: string;
+  } | null>(null);
+
+  function handleManageSchedules(trip: TripItem) {
+    setSelectedTripForSchedules({
+      id: trip.id,
+      title: trip.title,
+      slug: trip.slug,
+      category: trip.category,
+      durationLabel: trip.durationLabel,
+    });
+    setIsSchedulesOpen(true);
+  }
+
   // Debounce search
   useEffect(() => {
     const handler = setTimeout(() => {
@@ -140,7 +182,16 @@ export function AdminTripsClient() {
   }, [statusFilter, categoryFilter, debouncedSearch, pagination.page]);
 
   useEffect(() => {
-    fetchTrips();
+    let ignore = false;
+    const run = async () => {
+      if (!ignore) {
+        await fetchTrips();
+      }
+    };
+    void run();
+    return () => {
+      ignore = true;
+    };
   }, [fetchTrips]);
 
   // Helper formatting currency
@@ -509,13 +560,29 @@ export function AdminTripsClient() {
                             <div className="flex items-center gap-2 mt-1.5 font-mono text-[10px] text-slate-400">
                               <span>/{trip.slug}</span>
                               <span className="text-slate-300">•</span>
-                              <span className="text-slate-500">
-                                {trip._count.packageTiers} Tier
-                              </span>
+                              <button
+                                type="button"
+                                onClick={() => handleManageTiers(trip)}
+                                className="inline-flex items-center gap-1 text-slate-600 hover:text-emerald-700 hover:underline cursor-pointer font-medium"
+                                title="Kelola variasi paket (tiers)"
+                              >
+                                <span>{trip._count.packageTiers} Tier</span>
+                                <span className="text-[9px] font-sans font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1 py-0.2 rounded">
+                                  Atur
+                                </span>
+                              </button>
                               <span className="text-slate-300">•</span>
-                              <span className="text-slate-500">
-                                {trip._count.schedules} Jadwal
-                              </span>
+                              <button
+                                type="button"
+                                onClick={() => handleManageSchedules(trip)}
+                                className="inline-flex items-center gap-1 text-slate-600 hover:text-teal-700 hover:underline cursor-pointer font-medium"
+                                title="Kelola jadwal keberangkatan & kuota"
+                              >
+                                <span>{trip._count.schedules} Jadwal</span>
+                                <span className="text-[9px] font-sans font-bold text-teal-700 bg-teal-50 border border-teal-200 px-1 py-0.2 rounded">
+                                  Atur
+                                </span>
+                              </button>
                             </div>
                           </div>
                         </div>
@@ -596,6 +663,50 @@ export function AdminTripsClient() {
                             </svg>
                           </Link>
 
+                          {/* Kelola Variasi Paket */}
+                          <button
+                            type="button"
+                            onClick={() => handleManageTiers(trip)}
+                            className="p-1.5 rounded-lg text-slate-500 hover:text-emerald-700 hover:bg-emerald-50 transition cursor-pointer"
+                            title="Kelola variasi paket (tiers)"
+                          >
+                            <svg
+                              className="w-4 h-4"
+                              fill="none"
+                              viewBox="0 0 24 24"
+                              stroke="currentColor"
+                              strokeWidth={2}
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                d="M6.429 9.75 2.25 12l4.179 2.25m0-4.5 5.571 3 5.571-3m-11.142 0L2.25 7.5 12 2.25l9.75 5.25-4.179 2.25m0 0L21.75 12l-4.179 2.25m0 0 4.179 2.25L12 21.75 2.25 16.5l4.179-2.25m11.142 0-5.571 3-5.571-3"
+                              />
+                            </svg>
+                          </button>
+
+                          {/* Kelola Jadwal Keberangkatan */}
+                          <button
+                            type="button"
+                            onClick={() => handleManageSchedules(trip)}
+                            className="p-1.5 rounded-lg text-slate-500 hover:text-teal-700 hover:bg-teal-50 transition cursor-pointer"
+                            title="Kelola jadwal keberangkatan & kuota"
+                          >
+                            <svg
+                              className="w-4 h-4"
+                              fill="none"
+                              viewBox="0 0 24 24"
+                              stroke="currentColor"
+                              strokeWidth={2}
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 9v7.5"
+                              />
+                            </svg>
+                          </button>
+
                           {/* Edit Paket */}
                           <button
                             type="button"
@@ -668,7 +779,7 @@ export function AdminTripsClient() {
                 }
                 className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
               >
-                ← Sebelumnya
+                Sebelumnya
               </button>
               <button
                 type="button"
@@ -681,7 +792,7 @@ export function AdminTripsClient() {
                 }
                 className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40 cursor-pointer"
               >
-                Berikutnya →
+                Berikutnya
               </button>
             </div>
           </div>
@@ -714,6 +825,30 @@ export function AdminTripsClient() {
             type: "success",
             message: "Paket wisata berhasil diarsipkan.",
           });
+        }}
+      />
+
+      <TripTiersModal
+        isOpen={isTiersOpen}
+        trip={selectedTripForTiers}
+        onClose={() => {
+          setIsTiersOpen(false);
+          setSelectedTripForTiers(null);
+        }}
+        onUpdated={() => {
+          fetchTrips();
+        }}
+      />
+
+      <TripSchedulesModal
+        isOpen={isSchedulesOpen}
+        trip={selectedTripForSchedules}
+        onClose={() => {
+          setIsSchedulesOpen(false);
+          setSelectedTripForSchedules(null);
+        }}
+        onUpdated={() => {
+          fetchTrips();
         }}
       />
     </div>

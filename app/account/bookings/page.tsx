@@ -114,6 +114,56 @@ function BookingsListContent() {
   // Expanded booking item ID for viewing full details inline without broken links
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
+  // Modal Pembatalan State
+  const [cancelModalBooking, setCancelModalBooking] = useState<BuyerBooking | null>(null);
+  const [cancelReason, setCancelReason] = useState<string>("");
+  const [cancelSubmitting, setCancelSubmitting] = useState<boolean>(false);
+  const [cancelError, setCancelError] = useState<string | null>(null);
+  const [cancelSuccess, setCancelSuccess] = useState<string | null>(null);
+
+  const openCancelModal = (booking: BuyerBooking) => {
+    setCancelModalBooking(booking);
+    setCancelReason("");
+    setCancelError(null);
+    setCancelSuccess(null);
+  };
+
+  const handleCancelBooking = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!cancelModalBooking) return;
+    if (!cancelReason.trim() || cancelReason.trim().length < 5) {
+      setCancelError("Alasan pembatalan minimal 5 karakter.");
+      return;
+    }
+    try {
+      setCancelSubmitting(true);
+      setCancelError(null);
+      const res = await fetch(
+        `/api/trips/bookings/${cancelModalBooking.orderNumber}/cancel`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "include",
+          body: JSON.stringify({ reason: cancelReason.trim() }),
+        }
+      );
+      const json = await res.json().catch(() => null);
+      if (!res.ok) {
+        throw new Error(json?.error || "Gagal membatalkan pesanan");
+      }
+      setCancelSuccess(json.message || "Pesanan berhasil dibatalkan.");
+      await fetchBookings();
+    } catch (err: unknown) {
+      setCancelError(
+        err instanceof Error
+          ? err.message
+          : "Terjadi kesalahan saat memproses pembatalan pesanan."
+      );
+    } finally {
+      setCancelSubmitting(false);
+    }
+  };
+
   // Redirect ke /login jika tidak ada user
   useEffect(() => {
     if (!authLoading && !user) {
@@ -561,6 +611,26 @@ function BookingsListContent() {
                         <strong>Kebijakan Pembatalan:</strong> {booking.cancellationPolicySnapshot}
                       </div>
                     )}
+
+                    {/* Jika Sudah Dibatalkan */}
+                    {booking.status === "CANCELLED" && booking.cancellationReason && (
+                      <div className="bg-rose-50 border border-rose-200 p-3 rounded-xl text-rose-900 text-[11px] leading-relaxed">
+                        <strong>Alasan Pembatalan:</strong> {booking.cancellationReason}
+                      </div>
+                    )}
+
+                    {/* Aksi Pembatalan Jika Masih Aktif */}
+                    {(booking.status === "PENDING_PAYMENT" || booking.status === "CONFIRMED") && (
+                      <div className="pt-2 flex justify-end">
+                        <button
+                          type="button"
+                          onClick={() => openCancelModal(booking)}
+                          className="text-xs font-semibold text-rose-600 hover:text-rose-700 hover:bg-rose-50 px-3 py-1.5 rounded-lg border border-rose-200 transition cursor-pointer"
+                        >
+                          Batalkan Pesanan Ini
+                        </button>
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
@@ -581,7 +651,7 @@ function BookingsListContent() {
                   onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
                   className="btn-secondary !text-xs py-1.5 px-3 rounded-lg disabled:opacity-40 cursor-pointer"
                 >
-                  ← Sebelumnya
+                  Sebelumnya
                 </button>
                 <button
                   type="button"
@@ -589,11 +659,99 @@ function BookingsListContent() {
                   onClick={() => setCurrentPage((p) => Math.min(pagination.totalPages, p + 1))}
                   className="btn-secondary !text-xs py-1.5 px-3 rounded-lg disabled:opacity-40 cursor-pointer"
                 >
-                  Berikutnya →
+                  Berikutnya
                 </button>
               </div>
             </div>
           )}
+        </div>
+      )}
+
+      {/* Modal Pembatalan Pesanan */}
+      {cancelModalBooking && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs animate-fade-in"
+        >
+          <div className="bg-white rounded-2xl border border-slate-200 max-w-md w-full p-5 sm:p-6 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <h3 className="text-base font-bold text-slate-900">
+                Batalkan Pemesanan #{cancelModalBooking.orderNumber}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setCancelModalBooking(null)}
+                className="text-slate-400 hover:text-slate-600 p-1 cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+
+            {cancelSuccess ? (
+              <div className="space-y-4 py-2">
+                <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 font-semibold text-center">
+                  {cancelSuccess}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setCancelModalBooking(null)}
+                  className="w-full btn-primary text-xs font-bold py-2.5 rounded-xl cursor-pointer"
+                >
+                  Selesai
+                </button>
+              </div>
+            ) : (
+              <form onSubmit={handleCancelBooking} className="space-y-4">
+                <div className="p-3 bg-amber-50 rounded-xl border border-amber-200 text-xs text-amber-900 space-y-1">
+                  <p className="font-bold">Informasi Pembatalan:</p>
+                  <p>
+                    {cancelModalBooking.status === "PENDING_PAYMENT"
+                      ? "Pesanan Anda belum dibayar. Pembatalan akan segera melepaskan kuota kursi yang ditahan."
+                      : "Pembatalan pesanan yang telah dibayar akan diverifikasi sesuai ketentuan refund trip Banyuwangi. Uang muka (DP) bersifat non-refundable."}
+                  </p>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Alasan Pembatalan <span className="text-rose-500">*</span>
+                  </label>
+                  <textarea
+                    required
+                    rows={3}
+                    value={cancelReason}
+                    onChange={(e) => setCancelReason(e.target.value)}
+                    placeholder="Contoh: Perubahan jadwal perjalanan mendadak / keperluan keluarga..."
+                    className="w-full px-3 py-2 border border-slate-300 rounded-xl text-xs focus:ring-2 focus:ring-rose-500 focus:outline-none"
+                  />
+                  <span className="text-[10px] text-slate-400 mt-0.5 block">Minimal 5 karakter</span>
+                </div>
+
+                {cancelError && (
+                  <div className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-800">
+                    {cancelError}
+                  </div>
+                )}
+
+                <div className="flex gap-2 pt-2">
+                  <button
+                    type="submit"
+                    disabled={cancelSubmitting}
+                    className="flex-1 bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold py-2.5 rounded-xl shadow-sm cursor-pointer disabled:opacity-50"
+                  >
+                    {cancelSubmitting ? "Memproses..." : "Konfirmasi Batalkan"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setCancelModalBooking(null)}
+                    className="btn-secondary text-xs font-semibold py-2.5 px-4 rounded-xl cursor-pointer"
+                  >
+                    Kembali
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
         </div>
       )}
     </div>

@@ -20,6 +20,9 @@ interface DashboardStats {
   totalBookings: number;
   pendingBookings: number;
   confirmedBookings: number;
+  pendingApprovals: number;
+  totalArticles: number;
+  publishedArticles: number;
 }
 
 interface RecentTrip {
@@ -29,6 +32,17 @@ interface RecentTrip {
   category: string;
   status: string;
   durationLabel: string;
+  createdAt: Date;
+}
+
+interface RecentBookingSummary {
+  id: string;
+  orderNumber: string;
+  customerName: string;
+  tripTitleSnapshot: string;
+  totalAmount: number | string;
+  status: string;
+  approvalStatus: string;
   createdAt: Date;
 }
 
@@ -54,6 +68,7 @@ async function AdminDashboardContent() {
   // ─── Ambil data ringkasan asli dari database ──────────────────────────────
   let stats: DashboardStats | null = null;
   let recentTrips: RecentTrip[] = [];
+  let recentBookings: RecentBookingSummary[] = [];
   let isDbError = false;
 
   try {
@@ -65,7 +80,11 @@ async function AdminDashboardContent() {
       totalBookings,
       pendingBookings,
       confirmedBookings,
+      pendingApprovals,
+      totalArticles,
+      publishedArticles,
       recent,
+      recentB,
     ] = await Promise.all([
       prisma.trip.count(),
       prisma.trip.count({ where: { status: "PUBLISHED" } }),
@@ -74,6 +93,9 @@ async function AdminDashboardContent() {
       prisma.tripBooking.count(),
       prisma.tripBooking.count({ where: { status: "PENDING_PAYMENT" } }),
       prisma.tripBooking.count({ where: { status: "CONFIRMED" } }),
+      prisma.tripBooking.count({ where: { approvalStatus: "PENDING" } }),
+      prisma.article.count(),
+      prisma.article.count({ where: { status: "PUBLISHED" } }),
       prisma.trip.findMany({
         take: 5,
         orderBy: { createdAt: "desc" },
@@ -87,6 +109,20 @@ async function AdminDashboardContent() {
           createdAt: true,
         },
       }),
+      prisma.tripBooking.findMany({
+        take: 5,
+        orderBy: { createdAt: "desc" },
+        select: {
+          id: true,
+          orderNumber: true,
+          customerName: true,
+          tripTitleSnapshot: true,
+          totalAmount: true,
+          status: true,
+          approvalStatus: true,
+          createdAt: true,
+        },
+      }),
     ]);
 
     stats = {
@@ -97,8 +133,15 @@ async function AdminDashboardContent() {
       totalBookings,
       pendingBookings,
       confirmedBookings,
+      pendingApprovals,
+      totalArticles,
+      publishedArticles,
     };
     recentTrips = recent;
+    recentBookings = recentB.map((b) => ({
+      ...b,
+      totalAmount: Number(b.totalAmount),
+    }));
   } catch (err) {
     console.error("[AdminDashboard] Gagal memuat ringkasan data database:", err);
     isDbError = true;
@@ -129,7 +172,7 @@ async function AdminDashboardContent() {
               href="/"
               className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-xs transition hover:bg-slate-50"
             >
-              ← Kembali ke Beranda
+              Kembali ke Beranda
             </Link>
             <AdminLogoutButton />
           </div>
@@ -158,7 +201,7 @@ async function AdminDashboardContent() {
             Ringkasan Operasional
           </h2>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
             {/* Card 1: Paket Wisata */}
             <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs flex flex-col justify-between">
               <div className="flex items-center justify-between">
@@ -205,11 +248,11 @@ async function AdminDashboardContent() {
                       <span className="font-semibold text-emerald-700">
                         {stats.publishedTrips} dipublikasikan
                       </span>{" "}
-                      dari total paket wisata terdaftar.
+                      dari total paket.
                     </>
                   ) : (
                     <span className="text-amber-700 font-medium">
-                      Gagal memuat data paket wisata.
+                      Gagal memuat data paket.
                     </span>
                   )}
                 </p>
@@ -255,13 +298,13 @@ async function AdminDashboardContent() {
                   {stats ? (
                     <>
                       <span className="font-semibold text-teal-700">
-                        {stats.openSchedules} jadwal terbuka
+                        {stats.openSchedules} jadwal aktif
                       </span>{" "}
-                      untuk pemesanan wisatawan.
+                      siap dipesan.
                     </>
                   ) : (
                     <span className="text-amber-700 font-medium">
-                      Gagal memuat data jadwal trip.
+                      Gagal memuat data jadwal.
                     </span>
                   )}
                 </p>
@@ -307,13 +350,69 @@ async function AdminDashboardContent() {
                   {stats ? (
                     <>
                       <span className="font-semibold text-emerald-600">
-                        {stats.confirmedBookings} lunas/terkonfirmasi
+                        {stats.confirmedBookings} terkonfirmasi
                       </span>
-                      , {stats.pendingBookings} menunggu pembayaran.
+                      {stats.pendingApprovals > 0 && (
+                        <span className="ml-1 text-amber-700 font-bold">
+                          • {stats.pendingApprovals} butuh review
+                        </span>
+                      )}
                     </>
                   ) : (
                     <span className="text-amber-700 font-medium">
                       Gagal memuat data pemesanan.
+                    </span>
+                  )}
+                </p>
+              </div>
+            </div>
+
+            {/* Card 4: Artikel CMS */}
+            <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs flex flex-col justify-between">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                  Artikel & Panduan
+                </span>
+                <span className="w-9 h-9 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center">
+                  <svg
+                    className="w-5 h-5"
+                    fill="none"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                    strokeWidth={2}
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      d="M12 6.042A8.967 8.967 0 0 0 6 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 0 1 6 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 0 1 6-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0 0 18 18a8.967 8.967 0 0 0-6 2.292m0-14.25v14.25"
+                    />
+                  </svg>
+                </span>
+              </div>
+              <div className="mt-4">
+                <div className="text-3xl font-extrabold text-slate-900 tracking-tight">
+                  {stats ? (
+                    stats.totalArticles
+                  ) : (
+                    <span
+                      className="text-slate-400 font-normal text-2xl"
+                      title="Gagal memuat data dari database"
+                    >
+                      —
+                    </span>
+                  )}
+                </div>
+                <p className="mt-1 text-xs text-slate-500">
+                  {stats ? (
+                    <>
+                      <span className="font-semibold text-purple-700">
+                        {stats.publishedArticles} terbit
+                      </span>{" "}
+                      di katalog publik.
+                    </>
+                  ) : (
+                    <span className="text-amber-700 font-medium">
+                      Gagal memuat data artikel.
                     </span>
                   )}
                 </p>
@@ -331,25 +430,24 @@ async function AdminDashboardContent() {
             Modul Manajemen Sistem
           </h2>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
             {/* Modul 1: Manajemen Paket Trip */}
             <div className="bg-white rounded-2xl border border-slate-200 p-6 flex flex-col justify-between shadow-xs">
               <div>
                 <div className="flex items-center justify-between mb-3">
                   <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800">
-                    Backend API Siap
+                    Aktif
                   </span>
-                  <span className="text-xs text-slate-400">v1.0</span>
+                  <span className="text-xs text-slate-400">v1.2</span>
                 </div>
                 <h3 className="text-base font-bold text-slate-900">
                   Kelola Paket Wisata
                 </h3>
                 <p className="mt-2 text-xs leading-5 text-slate-500">
-                  Menambah paket open trip/private tour, mengatur harga tier,
-                  itinerary perjalanan, fasilitas, dan foto destinasi.
+                  Menambah paket open trip/private tour, mengatur tier harga, itinerary, fasilitas, dan foto destinasi.
                 </p>
                 <div className="mt-3 text-[11px] font-mono text-slate-400 bg-slate-50 p-2 rounded-lg">
-                  API: /api/admin/trips
+                  /admin/trips
                 </div>
               </div>
               <div className="mt-5 pt-4 border-t border-slate-100">
@@ -357,7 +455,7 @@ async function AdminDashboardContent() {
                   href="/admin/trips"
                   className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 hover:text-emerald-800 transition"
                 >
-                  Kelola Paket Wisata →
+                  Kelola Paket Wisata
                 </Link>
               </div>
             </div>
@@ -367,25 +465,27 @@ async function AdminDashboardContent() {
               <div>
                 <div className="flex items-center justify-between mb-3">
                   <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-teal-100 text-teal-800">
-                    Backend API Siap
+                    Aktif
                   </span>
-                  <span className="text-xs text-slate-400">v1.0</span>
+                  <span className="text-xs text-slate-400">v1.1</span>
                 </div>
                 <h3 className="text-base font-bold text-slate-900">
                   Jadwal & Kuota Wisatawan
                 </h3>
                 <p className="mt-2 text-xs leading-5 text-slate-500">
-                  Mengatur tanggal keberangkatan open trip, kuota peserta
-                  maksimal, batas booking, serta status keberangkatan.
+                  Mengatur tanggal keberangkatan open trip, kuota peserta, batas booking cutoff, dan penyesuaian harga khusus.
                 </p>
                 <div className="mt-3 text-[11px] font-mono text-slate-400 bg-slate-50 p-2 rounded-lg">
-                  API: /api/admin/trips/[id]/schedules
+                  /admin/trips (Modal Jadwal)
                 </div>
               </div>
               <div className="mt-5 pt-4 border-t border-slate-100">
-                <span className="inline-flex items-center text-xs font-semibold text-slate-400 cursor-not-allowed">
-                  Halaman UI Kalender Segera Hadir →
-                </span>
+                <Link
+                  href="/admin/trips"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-teal-700 hover:text-teal-800 transition"
+                >
+                  Buka Kelola Jadwal
+                </Link>
               </div>
             </div>
 
@@ -394,7 +494,7 @@ async function AdminDashboardContent() {
               <div>
                 <div className="flex items-center justify-between mb-3">
                   <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-blue-100 text-blue-800">
-                    Backend API Siap
+                    Aktif
                   </span>
                   <span className="text-xs text-slate-400">v1.0</span>
                 </div>
@@ -402,19 +502,154 @@ async function AdminDashboardContent() {
                   Pemesanan & Validasi
                 </h3>
                 <p className="mt-2 text-xs leading-5 text-slate-500">
-                  Memantau pesanan masuk, status pembayaran Midtrans, daftar
-                  peserta tiap jadwal, serta memproses persetujuan booking.
+                  Memantau pesanan masuk, status pelunasan, tinjauan persetujuan pesanan mepet keberangkatan, dan detail invoice.
                 </p>
                 <div className="mt-3 text-[11px] font-mono text-slate-400 bg-slate-50 p-2 rounded-lg">
-                  API: /api/admin/trips/bookings
+                  /admin/bookings
                 </div>
               </div>
               <div className="mt-5 pt-4 border-t border-slate-100">
-                <span className="inline-flex items-center text-xs font-semibold text-slate-400 cursor-not-allowed">
-                  Halaman UI Daftar Order Segera Hadir →
-                </span>
+                <Link
+                  href="/admin/bookings"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-700 hover:text-blue-800 transition"
+                >
+                  Buka Daftar Pesanan
+                </Link>
               </div>
             </div>
+
+            {/* Modul 4: Artikel & Panduan Wisata */}
+            <div className="bg-white rounded-2xl border border-slate-200 p-6 flex flex-col justify-between shadow-xs">
+              <div>
+                <div className="flex items-center justify-between mb-3">
+                  <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-purple-100 text-purple-800">
+                    Aktif
+                  </span>
+                  <span className="text-xs text-slate-400">v1.2</span>
+                </div>
+                <h3 className="text-base font-bold text-slate-900">
+                  Artikel & Panduan
+                </h3>
+                <p className="mt-2 text-xs leading-5 text-slate-500">
+                  Pusat konten artikel edukasi, panduan destinasi Banyuwangi, SEO metadata, dan tips perjalanan wisatawan.
+                </p>
+                <div className="mt-3 text-[11px] font-mono text-slate-400 bg-slate-50 p-2 rounded-lg">
+                  /admin/articles
+                </div>
+              </div>
+              <div className="mt-5 pt-4 border-t border-slate-100">
+                <Link
+                  href="/admin/articles"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-purple-700 hover:text-purple-800 transition"
+                >
+                  Kelola Artikel CMS
+                </Link>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* ─── Daftar Pesanan Terkini di Database ─────────────────────────────── */}
+        <section aria-labelledby="section-recent-bookings-title">
+          <div className="flex items-center justify-between mb-4">
+            <h2
+              id="section-recent-bookings-title"
+              className="text-base font-bold text-slate-900"
+            >
+              Pesanan Masuk Terkini
+            </h2>
+            <Link
+              href="/admin/bookings"
+              className="text-xs font-semibold text-emerald-700 hover:text-emerald-800 hover:underline"
+            >
+              Lihat Semua Pesanan ({stats?.totalBookings ?? 0})
+            </Link>
+          </div>
+
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+            {isDbError ? (
+              <div className="p-8 text-center text-slate-500">
+                <p className="text-sm font-semibold text-amber-800">
+                  Gagal memuat daftar pesanan dari database.
+                </p>
+              </div>
+            ) : recentBookings.length === 0 ? (
+              <div className="p-8 text-center text-slate-500">
+                <p className="text-sm">Belum ada pesanan masuk di database.</p>
+                <p className="text-xs mt-1 text-slate-400">
+                  Pesanan yang dibuat oleh wisatawan akan muncul di sini secara real-time.
+                </p>
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-sm">
+                  <thead className="bg-slate-50 border-b border-slate-200 text-xs font-bold uppercase tracking-wider text-slate-500">
+                    <tr>
+                      <th className="px-6 py-3.5">No. Order</th>
+                      <th className="px-6 py-3.5">Pemesan</th>
+                      <th className="px-6 py-3.5">Paket Wisata</th>
+                      <th className="px-6 py-3.5">Total Biaya</th>
+                      <th className="px-6 py-3.5">Status Booking</th>
+                      <th className="px-6 py-3.5">Persetujuan</th>
+                      <th className="px-6 py-3.5">Tanggal</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {recentBookings.map((booking) => (
+                      <tr key={booking.id} className="hover:bg-slate-50/60">
+                        <td className="px-6 py-4 font-mono font-semibold text-xs text-slate-900">
+                          {booking.orderNumber}
+                        </td>
+                        <td className="px-6 py-4 font-medium text-slate-800">
+                          {booking.customerName}
+                        </td>
+                        <td className="px-6 py-4 text-slate-600 max-w-xs truncate">
+                          {booking.tripTitleSnapshot}
+                        </td>
+                        <td className="px-6 py-4 font-semibold text-slate-900">
+                          Rp {Number(booking.totalAmount).toLocaleString("id-ID")}
+                        </td>
+                        <td className="px-6 py-4">
+                          <span
+                            className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                              booking.status === "CONFIRMED"
+                                ? "bg-emerald-100 text-emerald-800"
+                                : booking.status === "PENDING_PAYMENT"
+                                  ? "bg-amber-100 text-amber-800"
+                                  : booking.status === "CANCELLED"
+                                    ? "bg-rose-100 text-rose-800"
+                                    : "bg-slate-100 text-slate-700"
+                            }`}
+                          >
+                            {booking.status}
+                          </span>
+                        </td>
+                        <td className="px-6 py-4">
+                          <span
+                            className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                              booking.approvalStatus === "APPROVED"
+                                ? "bg-emerald-100 text-emerald-800"
+                                : booking.approvalStatus === "REJECTED"
+                                  ? "bg-rose-100 text-rose-800"
+                                  : "bg-amber-100 text-amber-800"
+                            }`}
+                          >
+                            {booking.approvalStatus}
+                          </span>
+                        </td>
+                        <td className="px-6 py-4 text-xs text-slate-500 whitespace-nowrap">
+                          {new Date(booking.createdAt).toLocaleDateString("id-ID", {
+                            day: "numeric",
+                            month: "short",
+                            year: "numeric",
+                          })}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
         </section>
 

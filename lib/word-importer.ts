@@ -74,33 +74,24 @@ function parseMetadataLine(line: string): { key: string; value: string } | null 
   return null;
 }
 
+interface MammothExtractResult {
+  value: string;
+}
+
+interface MammothLike {
+  extractRawText(options: { buffer: Buffer }): Promise<MammothExtractResult>;
+}
+
 /**
  * Mengurai file dokumen DOCX (dari Buffer atau ArrayBuffer) menjadi struktur blok ArticleBlock[].
  */
 export async function parseDocxBuffer(inputBuffer: Buffer | ArrayBuffer): Promise<ParsedWordArticle> {
   const nodeBuffer = Buffer.isBuffer(inputBuffer) ? inputBuffer : Buffer.from(inputBuffer);
 
-  // 1. Ekstrak HTML menggunakan Mammoth
-  const htmlResult = await (mammoth as any).convertToHtml(
-    { buffer: nodeBuffer },
-    {
-      styleMap: [
-        "p[style-name='Quote'] => blockquote:fresh",
-        "p[style-name='Intense Quote'] => blockquote:fresh",
-        "p[style-name='Kutipan'] => blockquote:fresh",
-      ],
-      convertImage: (mammoth as any).images.imgElement((image: any) => {
-        return image.read("base64").then((imageData: string) => {
-          return {
-            src: `data:${image.contentType};base64,${imageData}`,
-          };
-        });
-      }),
-    }
-  );
-
-  const rawTextResult = await (mammoth as any).extractRawText({ buffer: nodeBuffer });
-  const rawLines = (rawTextResult.value as string)
+  // 1. Ekstrak raw text menggunakan Mammoth
+  const mammothEngine = mammoth as unknown as MammothLike;
+  const rawTextResult = await mammothEngine.extractRawText({ buffer: nodeBuffer });
+  const rawLines = rawTextResult.value
     .split("\n")
     .map((l: string) => l.trim())
     .filter(Boolean);

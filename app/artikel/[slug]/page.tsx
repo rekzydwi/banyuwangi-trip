@@ -335,13 +335,13 @@ export default async function ArticleDetailPage({ params }: PageProps) {
             href="/artikel"
             className="w-full sm:w-auto inline-flex items-center justify-center gap-2 text-xs sm:text-sm font-bold text-sky-600 hover:text-sky-700 transition px-4 py-2.5 rounded-xl hover:bg-sky-50 border border-transparent hover:border-sky-200"
           >
-            <span>← Kembali ke Katalog Artikel</span>
+            <span>Kembali ke Katalog Artikel</span>
           </Link>
           <Link
             href="/packages"
             className="w-full sm:w-auto inline-flex items-center justify-center px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold transition shadow-sm active:scale-98"
           >
-            Jelajahi Paket Wisata Banyuwangi →
+            Jelajahi Paket Wisata Banyuwangi
           </Link>
         </div>
 

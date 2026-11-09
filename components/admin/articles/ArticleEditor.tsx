@@ -3,7 +3,6 @@
 import { useState, useRef, useEffect, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import Image from "next/image";
 import {
   type ArticleBlock,
   type ArticleBlockType,
@@ -38,6 +37,28 @@ export interface ArticleEditorInitialData {
   views?: number;
 }
 
+interface DraftArticlePayload {
+  title?: string;
+  slug?: string;
+  isManualSlug?: boolean;
+  category?: string;
+  excerpt?: string;
+  coverImage?: string;
+  coverImageAlt?: string | null;
+  coverImagePublicId?: string | null;
+  status?: ArticleStatusValue;
+  featured?: boolean;
+  tags?: string[];
+  authorName?: string;
+  authorRole?: string | null;
+  authorImage?: string | null;
+  scheduledAtInput?: string;
+  seoTitle?: string | null;
+  seoDescription?: string | null;
+  canonicalUrl?: string | null;
+  blocks?: ArticleBlock[];
+}
+
 interface ArticleEditorProps {
   initialData?: ArticleEditorInitialData;
   isEditMode?: boolean;
@@ -45,14 +66,14 @@ interface ArticleEditorProps {
 
 export function ArticleEditor({ initialData, isEditMode = false }: ArticleEditorProps) {
   const router = useRouter();
-  const [isPending, startTransition] = useTransition();
+  const [, startTransition] = useTransition();
 
   // Local Storage Key untuk Auto-Save
   const storageKey = `tb_draft_article_${initialData?.id || "new"}`;
   const [draftAvailable, setDraftAvailable] = useState<{
     timestamp: number;
     savedAtText: string;
-    data: any;
+    data: DraftArticlePayload;
   } | null>(null);
   const [lastAutoSavedTime, setLastAutoSavedTime] = useState<string | null>(null);
 
@@ -142,28 +163,37 @@ export function ArticleEditor({ initialData, isEditMode = false }: ArticleEditor
 
   // ─── Auto-Save Draft Lokal (localStorage) ──────────────────────────────────
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem(storageKey);
-      if (!raw) return;
-      const parsed = JSON.parse(raw);
-      if (parsed && parsed.data) {
-        // Cek apakah data tersimpan berbeda secara signifikan dari initialData
-        const isDiff =
-          (parsed.data.title && parsed.data.title !== (initialData?.title || "")) ||
-          (parsed.data.excerpt && parsed.data.excerpt !== (initialData?.excerpt || "")) ||
-          (parsed.data.blocks && parsed.data.blocks.length > 1);
+    let ignore = false;
+    const checkDraft = () => {
+      try {
+        const raw = localStorage.getItem(storageKey);
+        if (!raw || ignore) return;
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.data && !ignore) {
+          // Cek apakah data tersimpan berbeda secara signifikan dari initialData
+          const isDiff =
+            (parsed.data.title && parsed.data.title !== (initialData?.title || "")) ||
+            (parsed.data.excerpt && parsed.data.excerpt !== (initialData?.excerpt || "")) ||
+            (Array.isArray(parsed.data.blocks) && parsed.data.blocks.length > 1);
 
-        if (isDiff) {
-          setDraftAvailable({
-            timestamp: parsed.timestamp || Date.now(),
-            savedAtText: parsed.savedAtText || new Date(parsed.timestamp).toLocaleTimeString("id-ID"),
-            data: parsed.data,
-          });
+          if (isDiff) {
+            setDraftAvailable({
+              timestamp: parsed.timestamp || Date.now(),
+              savedAtText: parsed.savedAtText || new Date(parsed.timestamp).toLocaleTimeString("id-ID"),
+              data: parsed.data,
+            });
+          }
         }
+      } catch {
+        // Abaikan jika localStorage diblokir
       }
-    } catch {
-      // Abaikan jika localStorage diblokir
-    }
+    };
+
+    const animId = requestAnimationFrame(checkDraft);
+    return () => {
+      ignore = true;
+      cancelAnimationFrame(animId);
+    };
   }, [storageKey, initialData]);
 
   // Debounce auto-save ke localStorage setiap ada perubahan form
@@ -239,22 +269,22 @@ export function ArticleEditor({ initialData, isEditMode = false }: ArticleEditor
     const d = draftAvailable.data;
     if (d.title !== undefined) setTitle(d.title);
     if (d.slug !== undefined) setSlug(d.slug);
-    if (d.isManualSlug !== undefined) setIsManualSlug(d.isManualSlug);
+    if (d.isManualSlug !== undefined) setIsManualSlug(Boolean(d.isManualSlug));
     if (d.category !== undefined) setCategory(d.category);
     if (d.excerpt !== undefined) setExcerpt(d.excerpt);
     if (d.coverImage !== undefined) setCoverImage(d.coverImage);
-    if (d.coverImageAlt !== undefined) setCoverImageAlt(d.coverImageAlt);
-    if (d.coverImagePublicId !== undefined) setCoverImagePublicId(d.coverImagePublicId);
+    if (d.coverImageAlt !== undefined) setCoverImageAlt(d.coverImageAlt || "");
+    if (d.coverImagePublicId !== undefined) setCoverImagePublicId(d.coverImagePublicId || "");
     if (d.status !== undefined) setStatus(d.status);
-    if (d.featured !== undefined) setFeatured(d.featured);
+    if (d.featured !== undefined) setFeatured(Boolean(d.featured));
     if (d.tags && Array.isArray(d.tags)) setTags(d.tags);
     if (d.authorName !== undefined) setAuthorName(d.authorName);
-    if (d.authorRole !== undefined) setAuthorRole(d.authorRole);
-    if (d.authorImage !== undefined) setAuthorImage(d.authorImage);
+    if (d.authorRole !== undefined) setAuthorRole(d.authorRole || "");
+    if (d.authorImage !== undefined) setAuthorImage(d.authorImage || "");
     if (d.scheduledAtInput !== undefined) setScheduledAtInput(d.scheduledAtInput);
-    if (d.seoTitle !== undefined) setSeoTitle(d.seoTitle);
-    if (d.seoDescription !== undefined) setSeoDescription(d.seoDescription);
-    if (d.canonicalUrl !== undefined) setCanonicalUrl(d.canonicalUrl);
+    if (d.seoTitle !== undefined) setSeoTitle(d.seoTitle || "");
+    if (d.seoDescription !== undefined) setSeoDescription(d.seoDescription || "");
+    if (d.canonicalUrl !== undefined) setCanonicalUrl(d.canonicalUrl || "");
     if (d.blocks && Array.isArray(d.blocks)) setBlocks(d.blocks);
 
     setDraftAvailable(null);
@@ -315,8 +345,9 @@ export function ArticleEditor({ initialData, isEditMode = false }: ArticleEditor
         setCoverImageAlt(title);
       }
       showToast("Cover artikel berhasil diunggah ke Cloudinary!");
-    } catch (err: any) {
-      setErrorBanner(err.message || "Gagal mengunggah gambar cover.");
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Gagal mengunggah gambar cover.";
+      setErrorBanner(msg);
     } finally {
       setIsUploadingCover(false);
       if (fileInputRef.current) fileInputRef.current.value = "";
@@ -361,8 +392,9 @@ export function ArticleEditor({ initialData, isEditMode = false }: ArticleEditor
       );
 
       showToast("Gambar konten berhasil diunggah ke Cloudinary!");
-    } catch (err: any) {
-      setErrorBanner(err.message || "Gagal mengunggah gambar konten.");
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Gagal mengunggah gambar konten.";
+      setErrorBanner(msg);
     } finally {
       setUploadingBlockId(null);
     }
@@ -410,8 +442,9 @@ export function ArticleEditor({ initialData, isEditMode = false }: ArticleEditor
       }
 
       showToast("Naskah Word berhasil diimpor ke editor!");
-    } catch (err: any) {
-      setErrorBanner(err.message || "Gagal mengimpor file Word.");
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Gagal mengimpor file Word.";
+      setErrorBanner(msg);
     } finally {
       setIsImportingDocx(false);
       if (docxInputRef.current) docxInputRef.current.value = "";
@@ -572,8 +605,9 @@ export function ArticleEditor({ initialData, isEditMode = false }: ArticleEditor
         router.push("/admin/articles");
         router.refresh();
       });
-    } catch (err: any) {
-      setErrorBanner(err.message || "Terjadi kesalahan saat menyimpan artikel.");
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Terjadi kesalahan saat menyimpan artikel.";
+      setErrorBanner(msg);
     } finally {
       setIsSubmitting(false);
     }
@@ -645,7 +679,7 @@ export function ArticleEditor({ initialData, isEditMode = false }: ArticleEditor
             href="/admin/articles"
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-slate-700 text-xs font-semibold hover:bg-slate-50 transition cursor-pointer"
           >
-            ← Kembali ke Daftar
+            Kembali ke Daftar
           </Link>
           <div className="h-4 w-px bg-slate-300" />
           <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl">

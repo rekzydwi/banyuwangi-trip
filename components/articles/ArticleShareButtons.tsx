@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 
 interface ArticleShareButtonsProps {
   title: string;
@@ -8,18 +8,14 @@ interface ArticleShareButtonsProps {
 }
 
 export function ArticleShareButtons({ title, slug }: ArticleShareButtonsProps) {
-  const [currentUrl, setCurrentUrl] = useState<string>("");
   const [copied, setCopied] = useState<boolean>(false);
   const [copyError, setCopyError] = useState<boolean>(false);
 
-  useEffect(() => {
-    if (typeof window !== "undefined") {
-      setCurrentUrl(window.location.href);
-    }
-  }, []);
-
   const getShareUrl = () => {
-    return currentUrl || `https://tripbanyuwangi.id/artikel/${slug}`;
+    if (typeof window !== "undefined" && window.location?.href) {
+      return window.location.href;
+    }
+    return `https://tripbanyuwangi.id/artikel/${slug}`;
   };
 
   const handleShareWhatsApp = () => {

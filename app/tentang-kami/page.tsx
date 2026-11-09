@@ -106,34 +106,68 @@ export default function AboutUsPage() {
           </div>
         </section>
 
-        {/* ─── Team Profile Section (Ready for Owner Data - No Fake Production Bios) ─── */}
+        {/* ─── Tim Operasional & Pemandu Lapangan ─── */}
         <section className="space-y-6">
           <div className="text-center max-w-xl mx-auto">
             <span className="text-xs font-bold uppercase tracking-wider text-sky-600 block mb-1">
-              Profil Tim
+              Pemandu & Kru Lapangan
             </span>
             <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-              Tim di Balik Trip Banyuwangi
+              Didampingi Putra Daerah Berpengalaman
             </h2>
             <p className="text-xs sm:text-sm text-slate-500 mt-1 leading-relaxed">
-              Sosok-sosok berdedikasi yang siap mendampingi dan merencanakan liburan terbaik Anda di Banyuwangi.
+              Kenyamanan dan keselamatan Anda dipandu langsung oleh tim lokal yang menguasai medan wisata Banyuwangi luar dalam.
             </p>
           </div>
 
-          {/* Structured Placeholder / State */}
-          <div className="p-8 sm:p-12 rounded-3xl bg-white border border-dashed border-slate-300 text-center max-w-2xl mx-auto shadow-2xs">
-            <div className="w-16 h-16 rounded-2xl bg-sky-50 text-sky-500 flex items-center justify-center mx-auto mb-4 text-3xl">
-              👥
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl mx-auto">
+            <div className="p-6 sm:p-8 rounded-3xl bg-white border border-slate-200/80 shadow-2xs">
+              <div className="w-12 h-12 rounded-2xl bg-sky-50 text-sky-600 flex items-center justify-center font-bold text-xl mb-4">
+                🧭
+              </div>
+              <h3 className="text-base font-bold text-slate-900 mb-2">
+                Pemandu Wisata Bersertifikasi
+              </h3>
+              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                Pemandu kami memahami etika konservasi alam, navigasi rute pegunungan Ijen, sejarah taman nasional, dan budaya Osing dengan standar hospitality ramah keluarga.
+              </p>
             </div>
-            <h3 className="text-base sm:text-lg font-bold text-slate-800 mb-2">
-              Profil Tim Sedang Disiapkan
-            </h3>
-            <p className="text-xs sm:text-sm text-slate-500 leading-relaxed max-w-md mx-auto mb-6">
-              Data anggota tim Trip Banyuwangi, foto, peran, dan sertifikasi pemandu lokal sedang diperbarui oleh manajemen tempat magang.
-            </p>
-            <div className="inline-flex items-center gap-2 text-xs font-semibold text-sky-700 bg-sky-50 px-4 py-2 rounded-xl border border-sky-200/80">
-              <span>Status: Slot Template Tim Siap Diisi Data Resmi</span>
+
+            <div className="p-6 sm:p-8 rounded-3xl bg-white border border-slate-200/80 shadow-2xs">
+              <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold text-xl mb-4">
+                🚙
+              </div>
+              <h3 className="text-base font-bold text-slate-900 mb-2">
+                Armada & Pengemudi Andal
+              </h3>
+              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                Kendaraan operasional (Trooper/Jeep 4x4 Ijen, van keluarga, dan elf) dirawat berkala oleh pengemudi lokal yang terlatih menghadapi medan off-road maupun perkotaan.
+              </p>
             </div>
+          </div>
+        </section>
+
+        {/* ─── Call to Action ─── */}
+        <section className="bg-gradient-to-r from-emerald-800 to-teal-900 rounded-3xl p-8 sm:p-12 text-center text-white shadow-xl">
+          <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight mb-3">
+            Rencanakan Liburan Impian Anda di Banyuwangi
+          </h2>
+          <p className="text-xs sm:text-sm text-emerald-100 max-w-xl mx-auto mb-6 leading-relaxed">
+            Pilih paket open trip hemat atau private trip eksklusif yang sesuai dengan preferensi waktu dan gaya liburan Anda.
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-4">
+            <Link
+              href="/trips"
+              className="px-6 py-3 rounded-xl bg-white text-emerald-900 font-bold text-sm shadow hover:bg-emerald-50 transition active:scale-95"
+            >
+              Lihat Paket Wisata
+            </Link>
+            <Link
+              href="/contact"
+              className="px-6 py-3 rounded-xl bg-emerald-700/80 hover:bg-emerald-700 text-white font-semibold text-sm border border-emerald-500/50 transition active:scale-95"
+            >
+              Konsultasi Perjalanan
+            </Link>
           </div>
         </section>
       </main>

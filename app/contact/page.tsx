@@ -59,15 +59,16 @@ export default function ContactPage() {
                 </div>
                 <div>
                   <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider mb-1">
-                    WhatsApp
+                    WhatsApp Reservasi
                   </h3>
                   <a
-                    href="https://wa.me/6281234567890"
+                    href={`https://wa.me/${process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "6281234567890"}?text=Halo%20Admin%20Banyuwangi%20Trip`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-xs sm:text-sm text-sky-600 hover:text-sky-700 font-semibold"
+                    className="text-xs sm:text-sm text-emerald-700 hover:text-emerald-800 font-semibold inline-flex items-center gap-1"
                   >
-                    Chat dengan kami (+62 812-3456-7890)
+                    <span>Hubungi Admin Reservasi via WhatsApp</span>
+                    <span>↗</span>
                   </a>
                 </div>
               </div>

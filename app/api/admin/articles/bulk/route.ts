@@ -60,7 +60,7 @@ export async function POST(request: NextRequest) {
         }
 
         if (Array.isArray(art.content)) {
-          for (const block of art.content as any[]) {
+          for (const block of art.content as Array<{ type?: unknown; publicId?: unknown }>) {
             if (
               block?.type === "image" &&
               typeof block?.publicId === "string" &&
@@ -97,7 +97,7 @@ export async function POST(request: NextRequest) {
               inUsePublicIds.add(rem.coverImagePublicId.trim());
             }
             if (Array.isArray(rem.content)) {
-              for (const block of rem.content as any[]) {
+              for (const block of rem.content as Array<{ type?: unknown; publicId?: unknown }>) {
                 if (block?.type === "image" && typeof block?.publicId === "string") {
                   inUsePublicIds.add(block.publicId.trim());
                 }

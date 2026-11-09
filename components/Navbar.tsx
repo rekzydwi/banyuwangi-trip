@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useRef, useEffect, useCallback } from "react";
+import { useState, useRef, useEffect, useCallback, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/context/auth-context";
+
+const emptySubscribe = () => () => {};
 
 // ─── Paket Trip Dropdown Items ───────────────────────────────────────────────
 const PACKAGE_MENU_ITEMS = [
@@ -40,13 +42,22 @@ export function Navbar() {
   const { user, logout, loading } = useAuth();
   const pathname = usePathname();
 
-  const [mounted, setMounted] = useState(false);
+  const mounted = useSyncExternalStore(emptySubscribe, () => true, () => false);
   const [packagesOpen, setPackagesOpen] = useState(false);
   const [userDropdownOpen, setUserDropdownOpen] = useState(false);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [mobilePackagesAccordion, setMobilePackagesAccordion] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+
+  // Close menus on route change during render
+  const [prevPathname, setPrevPathname] = useState(pathname);
+  if (prevPathname !== pathname) {
+    setPrevPathname(pathname);
+    setPackagesOpen(false);
+    setUserDropdownOpen(false);
+    setMobileDrawerOpen(false);
+  }
 
   const packagesRef = useRef<HTMLDivElement>(null);
   const userDropdownRef = useRef<HTMLDivElement>(null);
@@ -55,7 +66,6 @@ export function Navbar() {
   const isHome = pathname === "/";
 
   useEffect(() => {
-    setMounted(true);
     const handleScroll = () => {
       setScrolled(window.scrollY > 30);
     };
@@ -102,13 +112,6 @@ export function Navbar() {
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, []);
-
-  // Close menus on route change
-  useEffect(() => {
-    setPackagesOpen(false);
-    setUserDropdownOpen(false);
-    setMobileDrawerOpen(false);
-  }, [pathname]);
 
   const handleLogout = useCallback(async () => {
     try {
@@ -265,17 +268,20 @@ export function Navbar() {
                       className="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold text-sky-400 hover:bg-sky-500/10 transition-colors"
                     >
                       <span>Lihat Semua Paket</span>
-                      <span>→</span>
                     </Link>
                   </div>
                 </div>
               )}
             </div>
 
-            {/* Destinasi (Anchor #destinations) */}
+            {/* Destinasi */}
             <Link
-              href="/#destinations"
-              className="px-3 py-2 text-sm font-medium text-white/80 hover:text-white transition-colors"
+              href={isHome ? "#destinasi" : "/#destinasi"}
+              className={`px-3 py-2 text-sm font-medium transition-colors ${
+                pathname.startsWith("/destinasi")
+                  ? "text-white font-bold"
+                  : "text-white/80 hover:text-white"
+              }`}
             >
               Destinasi
             </Link>
@@ -435,16 +441,18 @@ export function Navbar() {
               <div className="flex items-center gap-2.5">
                 <Link
                   href="/login"
-                  className="px-5 py-2 rounded-full text-xs sm:text-sm font-medium text-white/90 hover:text-white hover:bg-white/10 border border-white/30 backdrop-blur-xs transition active:scale-95"
+                  className="px-4 py-2 rounded-full text-xs sm:text-sm font-medium text-white/90 hover:text-white hover:bg-white/10 border border-white/30 backdrop-blur-xs transition active:scale-95"
                 >
                   Masuk
                 </Link>
-                <Link
-                  href="/register"
-                  className="px-5 py-2 rounded-full text-xs sm:text-sm font-semibold bg-[#2ca5cb] hover:bg-[#2593b5] text-white shadow-sm transition active:scale-95"
+                <a
+                  href={`https://wa.me/${process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "6281234567890"}?text=Halo%20Tripture`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-5 py-2 rounded-full text-xs sm:text-sm font-semibold bg-sky-500 hover:bg-sky-600 text-white shadow-sm transition active:scale-95 inline-flex items-center gap-1.5"
                 >
-                  Daftar
-                </Link>
+                  WhatsApp
+                </a>
               </div>
             )}
           </div>
@@ -613,9 +621,13 @@ export function Navbar() {
               </div>
 
               <Link
-                href="/#destinations"
+                href={isHome ? "#destinasi" : "/#destinasi"}
                 onClick={() => setMobileDrawerOpen(false)}
-                className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold text-slate-200 hover:bg-white/5 transition"
+                className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition ${
+                  pathname.startsWith("/destinasi")
+                    ? "bg-sky-500/20 text-sky-400 font-bold"
+                    : "text-slate-200 hover:bg-white/5"
+                }`}
               >
                 <span>Destinasi</span>
               </Link>

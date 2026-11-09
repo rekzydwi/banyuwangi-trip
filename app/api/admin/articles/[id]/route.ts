@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { Prisma } from "@prisma/client";
 import { requireAdmin, formatAuthError } from "@/lib/auth";
 import {
   ArticleUpdateSchema,
@@ -39,7 +40,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
 
 export async function PUT(request: NextRequest, { params }: RouteParams) {
   try {
-    const admin = await requireAdmin();
+    await requireAdmin();
     const { id } = await params;
 
     const existing = await prisma.article.findUnique({
@@ -164,7 +165,7 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
         ...(input.title !== undefined && { title: input.title }),
         slug: finalSlug,
         ...(input.excerpt !== undefined && { excerpt: input.excerpt }),
-        ...(input.content !== undefined && { content: input.content as any }),
+        ...(input.content !== undefined && { content: input.content as unknown as Prisma.InputJsonValue }),
         ...(input.coverImage !== undefined && { coverImage: input.coverImage }),
         ...(input.coverImagePublicId !== undefined && { coverImagePublicId: input.coverImagePublicId }),
         ...(input.coverImageAlt !== undefined && { coverImageAlt: input.coverImageAlt }),

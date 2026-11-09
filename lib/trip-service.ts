@@ -1049,7 +1049,10 @@ export async function getPublishedTripBySlug(
         orderBy: { departureDate: "asc" },
         include: {
           schedulePackages: {
-            where: { isAvailable: true },
+            where: {
+              isAvailable: true,
+              packageTier: { isActive: true },
+            },
             include: {
               packageTier: {
                 select: {

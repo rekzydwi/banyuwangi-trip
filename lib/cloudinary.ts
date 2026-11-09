@@ -83,7 +83,7 @@ export async function uploadArticleImage(
     throw new Error(`Ukuran file melebihi batas maksimum 8MB (${Math.round(buffer.length / 1024 / 1024)}MB).`);
   }
 
-  const { valid, detectedType } = validateImageMagicBytes(buffer);
+  const { valid } = validateImageMagicBytes(buffer);
   if (!valid) {
     throw new Error("Format file gambar tidak valid. Hanya file biner JPEG, PNG, dan WebP yang diizinkan.");
   }
@@ -144,9 +144,10 @@ export async function deleteCloudinaryImage(publicId?: string | null): Promise<{
       invalidate: true,
     });
     return { success: res.result === "ok", result: res.result };
-  } catch (err: any) {
+  } catch (err: unknown) {
+    const errorMsg = err instanceof Error ? err.message : String(err);
     console.error("[Cloudinary Delete Error]:", err);
-    return { success: false, result: err?.message };
+    return { success: false, result: errorMsg };
   }
 }
 
