@@ -273,7 +273,7 @@ export function AdminBookingsClient() {
         <div
           className={`p-4 rounded-2xl flex items-center justify-between text-xs font-semibold shadow-xs transition-all ${
             notification.type === "success"
-              ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
+              ? "bg-sky-50 text-sky-800 border border-sky-200"
               : "bg-red-50 text-red-800 border border-red-200"
           }`}
         >
@@ -332,7 +332,7 @@ export function AdminBookingsClient() {
 
         {/* Dikonfirmasi */}
         <div className="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs">
-          <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-emerald-700">
+          <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-sky-700">
             Dikonfirmasi
           </p>
           <p className="text-xl sm:text-3xl font-extrabold text-slate-900 mt-1">
@@ -366,7 +366,7 @@ export function AdminBookingsClient() {
               placeholder="Cari order #, nama pelanggan, email, atau telepon..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 text-xs md:text-sm text-slate-900 focus:outline-emerald-500 bg-white"
+              className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-300 text-xs md:text-sm text-slate-900 focus:outline-sky-500 bg-white"
             />
             {search && (
               <button
@@ -388,7 +388,7 @@ export function AdminBookingsClient() {
                 setStatusFilter(e.target.value);
                 setPagination((p) => ({ ...p, page: 1 }));
               }}
-              className="px-3 py-2.5 rounded-xl border border-slate-300 text-xs text-slate-700 bg-white focus:outline-emerald-500"
+              className="px-3 py-2.5 rounded-xl border border-slate-300 text-xs text-slate-700 bg-white focus:outline-sky-500"
             >
               <option value="ALL">Semua Status Pesanan</option>
               <option value="PENDING_PAYMENT">Menunggu Pembayaran</option>
@@ -405,7 +405,7 @@ export function AdminBookingsClient() {
                 setApprovalFilter(e.target.value);
                 setPagination((p) => ({ ...p, page: 1 }));
               }}
-              className="px-3 py-2.5 rounded-xl border border-slate-300 text-xs text-slate-700 bg-white focus:outline-emerald-500"
+              className="px-3 py-2.5 rounded-xl border border-slate-300 text-xs text-slate-700 bg-white focus:outline-sky-500"
             >
               <option value="ALL">Semua Status Review</option>
               <option value="PENDING">Perlu Review (Pending)</option>
@@ -421,7 +421,7 @@ export function AdminBookingsClient() {
       <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
         {loading ? (
           <div className="p-12 text-center space-y-3">
-            <div className="w-8 h-8 mx-auto border-3 border-emerald-600 border-t-transparent rounded-full animate-spin" />
+            <div className="w-8 h-8 mx-auto border-3 border-sky-500 border-t-transparent rounded-full animate-spin" />
             <p className="text-xs font-medium text-slate-500">Memuat data pesanan...</p>
           </div>
         ) : error ? (
@@ -438,7 +438,7 @@ export function AdminBookingsClient() {
           </div>
         ) : bookings.length === 0 ? (
           <div className="p-12 text-center space-y-3">
-            <div className="w-12 h-12 mx-auto rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl">
+            <div className="w-12 h-12 mx-auto rounded-2xl bg-sky-50 text-sky-600 flex items-center justify-center text-xl">
               📋
             </div>
             <div>
@@ -516,7 +516,7 @@ export function AdminBookingsClient() {
                       <span
                         className={`inline-block px-2 py-0.5 rounded text-[10px] font-bold mt-1 ${
                           b.paymentStatus === "PAID"
-                            ? "bg-emerald-100 text-emerald-800"
+                            ? "bg-sky-100 text-sky-800"
                             : b.paymentStatus === "PARTIALLY_PAID"
                             ? "bg-sky-100 text-sky-800"
                             : "bg-slate-100 text-slate-600"
@@ -534,8 +534,8 @@ export function AdminBookingsClient() {
                     <td className="py-4 px-4 align-top whitespace-nowrap space-y-1">
                       <div>
                         {b.status === "CONFIRMED" && (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">
-                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-600" />
+                          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-sky-50 text-sky-800 border border-sky-200">
+                            <span className="w-1.5 h-1.5 rounded-full bg-sky-500" />
                             Dikonfirmasi
                           </span>
                         )}
@@ -690,7 +690,7 @@ export function AdminBookingsClient() {
                         type="button"
                         disabled={reviewing}
                         onClick={() => handleReviewDecision("APPROVE")}
-                        className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs transition cursor-pointer disabled:opacity-50"
+                        className="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-600 text-white font-bold text-xs shadow-xs transition cursor-pointer disabled:opacity-50"
                       >
                         {reviewing ? "Memproses..." : "✓ Setujui Pesanan"}
                       </button>
@@ -823,7 +823,7 @@ export function AdminBookingsClient() {
                 </div>
                 <div className="flex justify-between border-t border-slate-200 pt-2 text-sm font-extrabold text-slate-900">
                   <span>Total Tagihan</span>
-                  <span className="text-emerald-700">{formatRupiah(selectedBooking.totalAmount)}</span>
+                  <span className="text-sky-700">{formatRupiah(selectedBooking.totalAmount)}</span>
                 </div>
                 <div className="flex justify-between text-[11px] text-slate-600">
                   <span>Sudah Dibayar</span>

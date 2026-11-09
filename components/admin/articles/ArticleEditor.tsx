@@ -618,7 +618,7 @@ export function ArticleEditor({ initialData, isEditMode = false }: ArticleEditor
       {/* Toast Notification */}
       {toastMessage && (
         <div className="fixed top-5 right-5 z-50 bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-xl border border-white/10 text-xs font-semibold flex items-center gap-2 animate-in fade-in duration-200">
-          <span className="text-emerald-400 font-bold">✓</span>
+          <span className="text-sky-400 font-bold">✓</span>
           <span>{toastMessage}</span>
         </div>
       )}
@@ -707,7 +707,7 @@ export function ArticleEditor({ initialData, isEditMode = false }: ArticleEditor
             </button>
           </div>
           {lastAutoSavedTime && (
-            <span className="hidden xl:inline-block text-[11px] text-emerald-600 font-medium bg-emerald-50 px-2 py-1 rounded-md border border-emerald-100">
+            <span className="hidden xl:inline-block text-[11px] text-sky-700 font-medium bg-sky-50 px-2 py-1 rounded-md border border-sky-100">
               ✓ Auto-save {lastAutoSavedTime}
             </span>
           )}
@@ -747,7 +747,7 @@ export function ArticleEditor({ initialData, isEditMode = false }: ArticleEditor
             type="button"
             onClick={() => handleSubmit()}
             disabled={isSubmitting}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs shadow-emerald-600/20 transition cursor-pointer disabled:opacity-50"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-600 text-white text-xs font-bold shadow-xs shadow-sky-500/20 transition cursor-pointer disabled:opacity-50"
           >
             {isSubmitting ? (
               <>
@@ -783,7 +783,7 @@ export function ArticleEditor({ initialData, isEditMode = false }: ArticleEditor
                   value={title}
                   onChange={(e) => handleTitleChange(e.target.value)}
                   placeholder="Misal: Eksplorasi Pesona Blue Fire Kawah Ijen Banyuwangi"
-                  className="w-full px-4 py-3 rounded-xl border border-slate-200 text-base sm:text-lg font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 transition"
+                  className="w-full px-4 py-3 rounded-xl border border-slate-200 text-base sm:text-lg font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition"
                 />
               </div>
 
@@ -799,7 +799,7 @@ export function ArticleEditor({ initialData, isEditMode = false }: ArticleEditor
                       setIsManualSlug(!isManualSlug);
                       if (isManualSlug) setSlug(slugifyArticle(title));
                     }}
-                    className="text-[11px] font-semibold text-emerald-700 hover:underline cursor-pointer"
+                    className="text-[11px] font-semibold text-sky-600 hover:underline cursor-pointer"
                   >
                     {isManualSlug ? "Kunci Otomatis" : "Edit Manual"}
                   </button>
@@ -834,7 +834,7 @@ export function ArticleEditor({ initialData, isEditMode = false }: ArticleEditor
                   value={excerpt}
                   onChange={(e) => setExcerpt(e.target.value)}
                   placeholder="Tulis ringkasan menarik 1-2 kalimat untuk preview di beranda dan hasil pencarian Google..."
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs sm:text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 transition"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs sm:text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition"
                 />
               </div>
             </div>
@@ -904,7 +904,7 @@ export function ArticleEditor({ initialData, isEditMode = false }: ArticleEditor
                           value={block.text}
                           onChange={(e) => updateBlock(block.id, { text: e.target.value })}
                           placeholder="Tulis paragraf teks di sini... (Dukung markdown: **tebal**, *miring*, `kode`, [link](url))"
-                          className="w-full p-3 rounded-lg border border-slate-200 bg-white text-xs sm:text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 transition"
+                          className="w-full p-3 rounded-lg border border-slate-200 bg-white text-xs sm:text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition"
                         />
                         <div className="flex items-center gap-3 text-xs text-slate-500">
                           <span>Perataan Teks:</span>
@@ -915,7 +915,7 @@ export function ArticleEditor({ initialData, isEditMode = false }: ArticleEditor
                               onClick={() => updateBlock(block.id, { align })}
                               className={`px-2 py-0.5 rounded text-[11px] capitalize cursor-pointer ${
                                 (block.align || "left") === align
-                                  ? "bg-emerald-600 text-white font-semibold"
+                                  ? "bg-sky-500 text-white font-semibold"
                                   : "bg-slate-200/60 text-slate-600 hover:bg-slate-200"
                               }`}
                             >
@@ -935,7 +935,7 @@ export function ArticleEditor({ initialData, isEditMode = false }: ArticleEditor
                           <select
                             value={block.level || 2}
                             onChange={(e) => updateBlock(block.id, { level: parseInt(e.target.value) as 2 | 3 | 4 })}
-                            className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                            className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500/20"
                           >
                             <option value={2}>Heading H2 (Bab)</option>
                             <option value={3}>Heading H3 (Subbab)</option>
@@ -951,7 +951,7 @@ export function ArticleEditor({ initialData, isEditMode = false }: ArticleEditor
                             value={block.text}
                             onChange={(e) => updateBlock(block.id, { text: e.target.value })}
                             placeholder="Contoh: Rute dan Jalur Pendakian"
-                            className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs sm:text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                            className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs sm:text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500/20"
                           />
                         </div>
                       </div>
@@ -969,14 +969,14 @@ export function ArticleEditor({ initialData, isEditMode = false }: ArticleEditor
                               value={block.src}
                               onChange={(e) => updateBlock(block.id, { src: e.target.value, imageSource: "url" })}
                               placeholder="https://images.unsplash.com/... atau upload di samping"
-                              className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                              className="w-full px-3 py-2 rounded-lg border border-slate-200 bg-white text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500/20"
                             />
                           </div>
                           <div className="sm:w-48 shrink-0">
                             <label className="block text-[11px] font-semibold text-slate-500 mb-1">
                               Upload Cloudinary
                             </label>
-                            <label className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-semibold cursor-pointer transition">
+                            <label className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg border border-sky-200 bg-sky-50 hover:bg-sky-100 text-sky-800 text-xs font-semibold cursor-pointer transition">
                               <span>{uploadingBlockId === block.id ? "Mengunggah..." : "📷 Pilih File"}</span>
                               <input
                                 type="file"
@@ -1067,7 +1067,7 @@ export function ArticleEditor({ initialData, isEditMode = false }: ArticleEditor
                               onClick={() => updateBlock(block.id, { listType: "unordered" })}
                               className={`px-2.5 py-1 rounded text-xs font-semibold cursor-pointer ${
                                 block.listType !== "ordered"
-                                  ? "bg-emerald-600 text-white"
+                                  ? "bg-sky-500 text-white"
                                   : "bg-slate-200/70 text-slate-700"
                               }`}
                             >
@@ -1078,7 +1078,7 @@ export function ArticleEditor({ initialData, isEditMode = false }: ArticleEditor
                               onClick={() => updateBlock(block.id, { listType: "ordered" })}
                               className={`px-2.5 py-1 rounded text-xs font-semibold cursor-pointer ${
                                 block.listType === "ordered"
-                                  ? "bg-emerald-600 text-white"
+                                  ? "bg-sky-500 text-white"
                                   : "bg-slate-200/70 text-slate-700"
                               }`}
                             >
@@ -1088,7 +1088,7 @@ export function ArticleEditor({ initialData, isEditMode = false }: ArticleEditor
                           <button
                             type="button"
                             onClick={() => updateBlock(block.id, { items: [...(block.items || []), ""] })}
-                            className="text-xs font-semibold text-emerald-700 hover:underline cursor-pointer"
+                            className="text-xs font-semibold text-sky-600 hover:underline cursor-pointer"
                           >
                             + Tambah Item
                           </button>
@@ -1268,7 +1268,7 @@ export function ArticleEditor({ initialData, isEditMode = false }: ArticleEditor
                 <select
                   value={status}
                   onChange={(e) => setStatus(e.target.value as ArticleStatusValue)}
-                  className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                  className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500/20"
                 >
                   <option value="DRAFT">Draft (Disimpan Sementara)</option>
                   <option value="PUBLISHED">Terbitkan (Tayang Publik)</option>
@@ -1305,7 +1305,7 @@ export function ArticleEditor({ initialData, isEditMode = false }: ArticleEditor
                   type="checkbox"
                   checked={featured}
                   onChange={(e) => setFeatured(e.target.checked)}
-                  className="w-4 h-4 text-emerald-600 rounded border-slate-300 focus:ring-emerald-500 cursor-pointer"
+                  className="w-4 h-4 text-sky-600 rounded border-slate-300 focus:ring-sky-500 cursor-pointer"
                 />
               </div>
             </div>
@@ -1345,7 +1345,7 @@ export function ArticleEditor({ initialData, isEditMode = false }: ArticleEditor
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
                     disabled={isUploadingCover}
-                    className="w-full p-6 border-2 border-dashed border-slate-200 hover:border-emerald-500 rounded-xl bg-slate-50 text-center transition cursor-pointer"
+                    className="w-full p-6 border-2 border-dashed border-slate-200 hover:border-sky-500 rounded-xl bg-slate-50 text-center transition cursor-pointer"
                   >
                     <span className="block text-2xl mb-1">🖼️</span>
                     <span className="block text-xs font-bold text-slate-700">
@@ -1394,7 +1394,7 @@ export function ArticleEditor({ initialData, isEditMode = false }: ArticleEditor
                 <select
                   value={category}
                   onChange={(e) => setCategory(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                  className="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-sky-500/20"
                 >
                   {PREDEFINED_CATEGORIES.map((cat) => (
                     <option key={cat} value={cat}>
@@ -1434,7 +1434,7 @@ export function ArticleEditor({ initialData, isEditMode = false }: ArticleEditor
                   {tags.map((tag) => (
                     <span
                       key={tag}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200/80 text-[11px] font-semibold text-emerald-800"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-sky-50 border border-sky-200/80 text-[11px] font-semibold text-sky-800"
                     >
                       #{tag}
                       <button
@@ -1521,7 +1521,7 @@ export function ArticleEditor({ initialData, isEditMode = false }: ArticleEditor
           {/* Header Preview */}
           <div className="space-y-4 border-b border-slate-100 pb-6">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-800">
+              <span className="px-3 py-1 rounded-full bg-sky-50 border border-sky-200 text-xs font-bold text-sky-800">
                 {category}
               </span>
               <span className="text-xs text-slate-400">•</span>
@@ -1540,7 +1540,7 @@ export function ArticleEditor({ initialData, isEditMode = false }: ArticleEditor
 
             {/* Author Bar */}
             <div className="flex items-center gap-3 pt-3">
-              <div className="w-10 h-10 rounded-full bg-emerald-600 text-white font-bold flex items-center justify-center text-sm shadow-xs">
+              <div className="w-10 h-10 rounded-full bg-sky-500 text-white font-bold flex items-center justify-center text-sm shadow-xs">
                 {authorName.charAt(0).toUpperCase()}
               </div>
               <div>

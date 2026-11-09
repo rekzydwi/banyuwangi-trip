@@ -27,14 +27,14 @@ export function AdminLogoutButton({
         type="button"
         onClick={handleLogout}
         disabled={loggingOut}
-        className={`flex w-full items-center gap-2.5 px-3 py-2 text-sm font-medium text-red-600 transition-colors hover:bg-red-50 rounded-lg disabled:opacity-50 cursor-pointer ${className}`}
+        className={`flex w-full items-center gap-2.5 px-3 py-2.5 text-xs sm:text-sm font-semibold text-rose-400 transition-colors hover:bg-rose-500/15 hover:text-rose-300 rounded-xl disabled:opacity-50 cursor-pointer ${className}`}
         aria-label="Keluar dari akun admin"
       >
         {loggingOut ? (
-          <span className="h-4 w-4 animate-spin rounded-full border-2 border-red-400 border-t-transparent" />
+          <span className="h-4 w-4 animate-spin rounded-full border-2 border-rose-400 border-t-transparent" />
         ) : (
           <svg
-            className="h-4 w-4 shrink-0"
+            className="h-4 w-4 shrink-0 text-rose-400"
             fill="none"
             viewBox="0 0 24 24"
             stroke="currentColor"
@@ -48,7 +48,7 @@ export function AdminLogoutButton({
             />
           </svg>
         )}
-        <span>{loggingOut ? "Mengeluarkan..." : "Keluar"}</span>
+        <span>{loggingOut ? "Mengakhiri sesi..." : "Keluar Akun"}</span>
       </button>
     );
   }
@@ -58,14 +58,14 @@ export function AdminLogoutButton({
       type="button"
       onClick={handleLogout}
       disabled={loggingOut}
-      className={`inline-flex items-center gap-2 rounded-xl border border-red-200 bg-white px-3.5 py-2 text-xs font-semibold text-red-600 shadow-xs transition hover:bg-red-50 hover:text-red-700 disabled:opacity-50 cursor-pointer ${className}`}
+      className={`inline-flex items-center gap-2 rounded-xl border border-rose-200 bg-white px-3.5 py-2 text-xs font-semibold text-rose-600 shadow-2xs transition hover:bg-rose-50 hover:text-rose-700 disabled:opacity-50 cursor-pointer ${className}`}
       aria-label="Keluar dari akun admin"
     >
       {loggingOut ? (
-        <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-red-400 border-t-transparent" />
+        <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-rose-400 border-t-transparent" />
       ) : (
         <svg
-          className="h-3.5 w-3.5"
+          className="h-3.5 w-3.5 text-rose-600"
           fill="none"
           viewBox="0 0 24 24"
           stroke="currentColor"

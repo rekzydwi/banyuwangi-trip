@@ -37,7 +37,7 @@ export default async function AdminBookingsPage() {
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-6 border-b border-slate-200">
           <div>
             <div className="flex items-center gap-2 text-xs font-semibold text-slate-400 mb-1">
-              <Link href="/admin" className="hover:text-emerald-700 transition">
+              <Link href="/admin" className="hover:text-sky-600 transition">
                 Dashboard
               </Link>
               <span>/</span>
@@ -67,7 +67,7 @@ export default async function AdminBookingsPage() {
           fallback={
             <div className="h-96 rounded-2xl bg-white border border-slate-200 p-8 flex items-center justify-center">
               <div className="flex flex-col items-center gap-3">
-                <div className="w-8 h-8 border-3 border-emerald-600 border-t-transparent rounded-full animate-spin" />
+                <div className="w-8 h-8 border-3 border-sky-500 border-t-transparent rounded-full animate-spin" />
                 <p className="text-xs font-medium text-slate-500">Memuat data pemesanan...</p>
               </div>
             </div>

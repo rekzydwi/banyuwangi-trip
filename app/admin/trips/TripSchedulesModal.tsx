@@ -497,7 +497,7 @@ export function TripSchedulesModal({
                   Kelola Jadwal & Kuota Keberangkatan
                 </h2>
                 {trip.category && (
-                  <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-100">
+                  <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-sky-50 text-sky-700 border border-sky-100">
                     {trip.category}
                   </span>
                 )}
@@ -526,7 +526,7 @@ export function TripSchedulesModal({
           <div
             className={`px-6 py-2.5 text-xs font-medium flex items-center justify-between border-b ${
               notification.type === "success"
-                ? "bg-emerald-50 text-emerald-800 border-emerald-200"
+                ? "bg-sky-50 text-sky-800 border-sky-200"
                 : "bg-red-50 text-red-800 border-red-200"
             }`}
           >
@@ -667,8 +667,8 @@ export function TripSchedulesModal({
 
                               {/* Status Badge */}
                               {sch.status === "OPEN" && (
-                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
-                                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse" />
+                                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-sky-50 text-sky-700 border border-sky-200">
+                                  <span className="w-1.5 h-1.5 rounded-full bg-sky-500 animate-pulse" />
                                   DIBUKA (OPEN)
                                 </span>
                               )}
@@ -696,7 +696,7 @@ export function TripSchedulesModal({
                               <span>•</span>
                               <span>
                                 Last-Minute:{" "}
-                                <strong className={sch.allowLastMinute ? "text-emerald-700" : "text-slate-600"}>
+                                <strong className={sch.allowLastMinute ? "text-sky-600" : "text-slate-600"}>
                                   {sch.allowLastMinute
                                     ? sch.requiresApprovalIfLastMinute
                                       ? "Diizinkan (Perlu Review)"
@@ -712,7 +712,7 @@ export function TripSchedulesModal({
                             <div className="text-right">
                               <p className="text-xs text-slate-400 font-medium">Sisa Kuota:</p>
                               <p className="text-base font-extrabold text-slate-900 leading-tight">
-                                <span className={availableSeats > 0 ? "text-teal-700" : "text-red-600"}>
+                                <span className={availableSeats > 0 ? "text-sky-600" : "text-red-600"}>
                                   {availableSeats}
                                 </span>
                                 <span className="text-xs font-normal text-slate-400"> / {sch.maxQuota} kursi</span>
@@ -726,7 +726,7 @@ export function TripSchedulesModal({
                                   type="button"
                                   disabled={isChanging}
                                   onClick={() => handleQuickStatusChange(sch, "OPEN")}
-                                  className="px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition cursor-pointer"
+                                  className="px-2 py-0.5 rounded text-[10px] font-semibold bg-sky-50 text-sky-700 border border-sky-200 hover:bg-sky-100 transition cursor-pointer"
                                 >
                                   Buka
                                 </button>

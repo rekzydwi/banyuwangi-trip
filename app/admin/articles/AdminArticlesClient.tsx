@@ -260,7 +260,7 @@ export function AdminArticlesClient() {
           role="alert"
           className={`p-3 sm:p-3.5 rounded-xl text-xs font-semibold flex items-center justify-between border animate-in slide-in-from-top duration-200 ${
             notification.type === "success"
-              ? "bg-emerald-50 border-emerald-200 text-emerald-800"
+              ? "bg-sky-50 border-sky-200 text-sky-800"
               : "bg-red-50 border-red-200 text-red-800"
           }`}
         >
@@ -314,14 +314,14 @@ export function AdminArticlesClient() {
         </div>
 
         {/* Terpublikasi */}
-        <div className="bg-white rounded-xl border border-emerald-200 bg-emerald-50/20 p-3 sm:p-3.5 shadow-2xs">
-          <span className="block text-[11px] font-bold uppercase tracking-wider text-emerald-700">
+        <div className="bg-white rounded-xl border border-sky-200 bg-sky-50/30 p-3 sm:p-3.5 shadow-2xs">
+          <span className="block text-[11px] font-bold uppercase tracking-wider text-sky-700">
             Terpublikasi
           </span>
-          <p className="text-xl sm:text-2xl font-black text-emerald-900 mt-0.5">
+          <p className="text-xl sm:text-2xl font-black text-sky-950 mt-0.5">
             {counts.published}
           </p>
-          <span className="text-[11px] text-emerald-700">Tayang di website</span>
+          <span className="text-[11px] text-sky-700">Tayang di website</span>
         </div>
 
         {/* Diarsipkan */}
@@ -349,7 +349,7 @@ export function AdminArticlesClient() {
 
         <Link
           href="/admin/articles/new"
-          className="inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-xs shadow-emerald-600/20 transition cursor-pointer shrink-0"
+          className="inline-flex items-center justify-center gap-1.5 h-10 px-4 rounded-xl bg-sky-500 hover:bg-sky-600 text-white text-xs sm:text-sm font-bold shadow-xs shadow-sky-500/20 transition cursor-pointer shrink-0"
         >
           <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
@@ -376,7 +376,7 @@ export function AdminArticlesClient() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Cari berdasarkan judul, slug, penulis, atau kata kunci..."
-              className="w-full h-10 pl-9 pr-3 rounded-lg border border-slate-200 text-xs sm:text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 transition"
+              className="w-full h-10 pl-9 pr-3 rounded-lg border border-slate-200 text-xs sm:text-sm text-slate-900 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 transition"
             />
           </div>
 
@@ -388,7 +388,7 @@ export function AdminArticlesClient() {
                 setCategoryFilter(e.target.value);
                 setPagination((p) => ({ ...p, page: 1 }));
               }}
-              className="w-full h-10 px-3 rounded-lg border border-slate-200 bg-white text-xs sm:text-sm text-slate-800 font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 cursor-pointer"
+              className="w-full h-10 px-3 rounded-lg border border-slate-200 bg-white text-xs sm:text-sm text-slate-800 font-medium focus:outline-none focus:ring-2 focus:ring-sky-500/20 focus:border-sky-500 cursor-pointer"
             >
               <option value="ALL">Semua Kategori</option>
               {PREDEFINED_CATEGORIES.map((cat) => (
@@ -419,7 +419,7 @@ export function AdminArticlesClient() {
               }}
               className={`h-8 px-2.5 sm:px-3 rounded-lg text-xs transition cursor-pointer ${
                 statusFilter === tab.key
-                  ? "bg-emerald-600 text-white shadow-2xs font-bold"
+                  ? "bg-sky-500 text-white shadow-2xs font-bold"
                   : "bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900 font-medium"
               }`}
             >
@@ -433,7 +433,7 @@ export function AdminArticlesClient() {
       {selectedIds.length > 0 && (
         <div className="bg-slate-900 text-white px-3.5 py-2.5 rounded-xl flex flex-wrap items-center justify-between gap-2.5 shadow-lg border border-slate-800 animate-in slide-in-from-top-2 duration-200">
           <div className="flex items-center gap-2.5">
-            <span className="w-5 h-5 rounded-full bg-emerald-500 text-slate-950 flex items-center justify-center text-[11px] font-black">
+            <span className="w-5 h-5 rounded-full bg-sky-400 text-slate-950 flex items-center justify-center text-[11px] font-black">
               {selectedIds.length}
             </span>
             <span className="text-xs font-semibold text-slate-200">
@@ -453,7 +453,7 @@ export function AdminArticlesClient() {
               type="button"
               disabled={isBulkOperating}
               onClick={() => handleBulkAction("publish")}
-              className="h-8 px-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition disabled:opacity-50 cursor-pointer shadow-xs inline-flex items-center gap-1"
+              className="h-8 px-2.5 rounded-lg bg-sky-500 hover:bg-sky-600 text-white text-xs font-bold transition disabled:opacity-50 cursor-pointer shadow-xs inline-flex items-center gap-1"
             >
               <span>🚀</span>
               <span>Tayangkan</span>
@@ -519,7 +519,7 @@ export function AdminArticlesClient() {
         ) : articles.length === 0 ? (
           /* Empty State */
           <div className="p-10 sm:p-12 text-center space-y-3.5">
-            <div className="w-14 h-14 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center text-xl mx-auto shadow-xs">
+            <div className="w-14 h-14 rounded-full bg-sky-50 text-sky-600 flex items-center justify-center text-xl mx-auto shadow-xs">
               📝
             </div>
             <div>
@@ -533,7 +533,7 @@ export function AdminArticlesClient() {
             <div>
               <Link
                 href="/admin/articles/new"
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs transition"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-600 text-white text-xs font-semibold shadow-xs transition"
               >
                 + Tulis Artikel Baru Sekarang
               </Link>
@@ -551,7 +551,7 @@ export function AdminArticlesClient() {
                       checked={isAllVisibleSelected}
                       onChange={handleSelectAll}
                       aria-label="Pilih semua artikel di halaman ini"
-                      className="w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+                      className="w-4 h-4 rounded border-slate-300 text-sky-600 focus:ring-sky-500 cursor-pointer"
                     />
                   </th>
                   <th className="py-2.5 px-3 w-16">Cover</th>
@@ -568,7 +568,7 @@ export function AdminArticlesClient() {
                   const statusConfig = {
                     DRAFT: { label: "Draft", style: "bg-slate-100 text-slate-700 border-slate-200" },
                     SCHEDULED: { label: "Terjadwal", style: "bg-amber-50 text-amber-800 border-amber-200" },
-                    PUBLISHED: { label: "Tayang", style: "bg-emerald-50 text-emerald-800 border-emerald-200" },
+                    PUBLISHED: { label: "Tayang", style: "bg-sky-50 text-sky-800 border-sky-200" },
                     ARCHIVED: { label: "Arsip", style: "bg-purple-50 text-purple-700 border-purple-200" },
                   }[art.status] || { label: art.status, style: "bg-slate-100 text-slate-700 border-slate-200" };
 
@@ -576,7 +576,7 @@ export function AdminArticlesClient() {
                     <tr
                       key={art.id}
                       className={`hover:bg-slate-50/60 transition group ${
-                        selectedIds.includes(art.id) ? "bg-emerald-50/40" : ""
+                        selectedIds.includes(art.id) ? "bg-sky-50/40" : ""
                       }`}
                     >
                       {/* Checkbox Select */}
@@ -586,7 +586,7 @@ export function AdminArticlesClient() {
                           checked={selectedIds.includes(art.id)}
                           onChange={() => handleToggleSelect(art.id)}
                           aria-label={`Pilih artikel ${art.title}`}
-                          className="w-4 h-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer"
+                          className="w-4 h-4 rounded border-slate-300 text-sky-600 focus:ring-sky-500 cursor-pointer"
                         />
                       </td>
 
@@ -605,7 +605,7 @@ export function AdminArticlesClient() {
                       <td className="py-2.5 px-3">
                         <div className="space-y-0.5">
                           <div className="flex items-center gap-1.5">
-                            <span className="font-bold text-slate-900 group-hover:text-emerald-700 transition line-clamp-1 text-xs sm:text-sm">
+                            <span className="font-bold text-slate-900 group-hover:text-sky-600 transition line-clamp-1 text-xs sm:text-sm">
                               {art.title}
                             </span>
                             {art.featured && (
@@ -691,7 +691,7 @@ export function AdminArticlesClient() {
                           {/* Edit Button */}
                           <Link
                             href={`/admin/articles/${art.id}/edit`}
-                            className="p-1.5 rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 transition cursor-pointer"
+                            className="p-1.5 rounded-lg border border-sky-200 bg-sky-50 text-sky-800 hover:bg-sky-100 transition cursor-pointer"
                             title="Edit Artikel"
                           >
                             ✏️
@@ -768,7 +768,7 @@ export function AdminArticlesClient() {
               {/* Header Artikel */}
               <div className="space-y-2.5 pb-4 sm:pb-5 border-b border-slate-100">
                 <div className="flex items-center gap-2">
-                  <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 text-xs font-bold border border-emerald-200">
+                  <span className="px-2.5 py-0.5 rounded-full bg-sky-50 text-sky-800 text-xs font-bold border border-sky-200">
                     {previewArticle.category}
                   </span>
                   <span className="text-xs text-slate-400">•</span>
@@ -784,7 +784,7 @@ export function AdminArticlesClient() {
                 </p>
 
                 <div className="flex items-center gap-3 pt-1 sm:pt-2">
-                  <div className="w-8 h-8 rounded-full bg-emerald-600 text-white font-bold text-xs flex items-center justify-center">
+                  <div className="w-8 h-8 rounded-full bg-sky-500 text-white font-bold text-xs flex items-center justify-center">
                     {previewArticle.authorName.charAt(0).toUpperCase()}
                   </div>
                   <div>
@@ -810,7 +810,7 @@ export function AdminArticlesClient() {
             <div className="p-3.5 sm:p-4 border-t border-slate-100 bg-slate-50/50 flex justify-end gap-2">
               <Link
                 href={`/admin/articles/${previewArticle.id}/edit`}
-                className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-xs"
+                className="px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-600 text-white text-xs font-semibold shadow-xs"
               >
                 ✏️ Edit Artikel Ini
               </Link>

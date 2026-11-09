@@ -39,7 +39,7 @@ export default async function AdminArticlesPage() {
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-slate-200">
           <div>
             <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-400 mb-1">
-              <Link href="/admin" className="hover:text-emerald-700 transition">
+              <Link href="/admin" className="hover:text-sky-600 transition">
                 Dashboard
               </Link>
               <span>/</span>

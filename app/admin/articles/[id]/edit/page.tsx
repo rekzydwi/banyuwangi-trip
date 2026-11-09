@@ -42,11 +42,11 @@ export default async function EditArticlePage({ params }: EditArticlePageProps) 
         {/* Breadcrumb & Header */}
         <div>
           <div className="flex items-center gap-2 text-xs font-semibold text-slate-400 mb-1">
-            <Link href="/admin" className="hover:text-emerald-700 transition">
+            <Link href="/admin" className="hover:text-sky-600 transition">
               Dashboard
             </Link>
             <span>/</span>
-            <Link href="/admin/articles" className="hover:text-emerald-700 transition">
+            <Link href="/admin/articles" className="hover:text-sky-600 transition">
               Artikel
             </Link>
             <span>/</span>
