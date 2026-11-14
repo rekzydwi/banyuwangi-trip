@@ -249,8 +249,8 @@ export function ArticleListClient({
             onClick={() => setSelectedCategory("Semua")}
             className={`px-4 py-2 rounded-full text-xs font-semibold transition-all cursor-pointer ${
               selectedCategory === "Semua"
-                ? "bg-slate-900 text-white shadow-xs scale-102"
-                : "bg-white text-slate-600 hover:bg-slate-100 border border-slate-200/80"
+                ? "bg-[#1B3A4B] text-white shadow-xs scale-102"
+                : "bg-white text-[#274454] hover:bg-[#F3F8FA] border border-[#E2EAF0]"
             }`}
           >
             Semua Artikel
@@ -266,8 +266,8 @@ export function ArticleListClient({
                 onClick={() => setSelectedCategory(cat)}
                 className={`px-4 py-2 rounded-full text-xs font-semibold transition-all cursor-pointer ${
                   active
-                    ? "bg-sky-600 text-white shadow-xs scale-102"
-                    : "bg-white text-slate-600 hover:bg-slate-100 border border-slate-200/80"
+                    ? "bg-[#3B9ECF] text-white shadow-xs scale-102"
+                    : "bg-white text-[#274454] hover:bg-[#F3F8FA] border border-[#E2EAF0]"
                 }`}
               >
                 {cat}
@@ -474,8 +474,8 @@ export function ArticleListClient({
                     onClick={() => handlePageChange(pageNum)}
                     className={`min-w-9 h-9 rounded-xl text-xs font-bold transition shadow-2xs cursor-pointer ${
                       isActive
-                        ? "bg-slate-900 text-white scale-102"
-                        : "bg-white text-slate-700 hover:bg-slate-50 border border-slate-200"
+                        ? "bg-[#1B3A4B] text-white scale-102"
+                        : "bg-white text-[#274454] hover:bg-[#F3F8FA] border border-[#E2EAF0]"
                     }`}
                     aria-label={`Ke halaman ${pageNum}`}
                     aria-current={isActive ? "page" : undefined}
@@ -491,7 +491,7 @@ export function ArticleListClient({
               type="button"
               onClick={() => handlePageChange(pagination.page + 1)}
               disabled={pagination.page >= pagination.totalPages}
-              className="px-3.5 py-2 rounded-xl text-xs font-semibold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition shadow-2xs"
+              className="px-3.5 py-2 rounded-xl text-xs font-semibold border border-[#E2EAF0] bg-white text-[#274454] hover:bg-[#F3F8FA] disabled:opacity-40 disabled:cursor-not-allowed transition shadow-2xs"
               aria-label="Halaman berikutnya"
             >
               Berikutnya
@@ -510,11 +510,11 @@ function ArticleCard({ article }: { article: TransformedArticle }) {
   );
 
   return (
-    <article className="group flex flex-col bg-white rounded-2xl border border-slate-200/80 overflow-hidden shadow-xs hover:shadow-lg transition-all duration-300 hover:-translate-y-1">
+    <article className="group flex flex-col bg-white rounded-2xl border border-[#E2EAF0] overflow-hidden shadow-xs hover:border-[#3B9ECF]/60 hover:shadow-lg transition-all duration-300 hover:-translate-y-1">
       {/* Cover Image Container */}
       <Link
         href={`/artikel/${encodeURIComponent(article.slug)}`}
-        className="relative aspect-[16/10] w-full overflow-hidden bg-slate-100 block"
+        className="relative aspect-[16/10] w-full overflow-hidden bg-[#F3F8FA] block"
       >
         <Image
           src={imgSrc}
@@ -525,7 +525,7 @@ function ArticleCard({ article }: { article: TransformedArticle }) {
           onError={() => setImgSrc(FALLBACK_COVER)}
         />
         <div className="absolute top-3 left-3 flex items-center gap-1.5 flex-wrap">
-          <span className="inline-block text-[11px] font-bold text-sky-800 bg-sky-100/90 backdrop-blur-xs px-2.5 py-0.5 rounded-md border border-sky-200/80 shadow-2xs">
+          <span className="inline-block text-[11px] font-bold text-[#1B3A4B] bg-white/95 backdrop-blur-xs px-2.5 py-0.5 rounded-md border border-[#E2EAF0] shadow-2xs">
             {article.category}
           </span>
           {article.featured && (
@@ -540,14 +540,14 @@ function ArticleCard({ article }: { article: TransformedArticle }) {
       {/* Card Body */}
       <div className="p-5 sm:p-6 flex flex-col flex-1">
         {/* Meta Header */}
-        <div className="flex items-center gap-2 text-[11px] text-slate-400 mb-2.5 font-medium flex-wrap">
+        <div className="flex items-center gap-2 text-[11px] text-[#8299A5] mb-2.5 font-medium flex-wrap">
           <span>{article.date}</span>
           <span>•</span>
           <span>{article.readTime}</span>
           {article.views > 0 && (
             <>
               <span>•</span>
-              <span className="flex items-center gap-0.5 text-slate-500">
+              <span className="flex items-center gap-0.5 text-[#8299A5]">
                 <span>👁️</span> <span>{article.views}</span>
               </span>
             </>
@@ -555,19 +555,19 @@ function ArticleCard({ article }: { article: TransformedArticle }) {
         </div>
 
         {/* Title */}
-        <h3 className="text-base sm:text-lg font-bold text-slate-900 group-hover:text-sky-600 transition-colors line-clamp-2 leading-snug mb-2.5">
+        <h3 className="text-base sm:text-lg font-bold text-[#1B3A4B] group-hover:text-[#3B9ECF] transition-colors line-clamp-2 leading-snug mb-2.5">
           <Link href={`/artikel/${encodeURIComponent(article.slug)}`}>
             {article.title}
           </Link>
         </h3>
 
         {/* Excerpt */}
-        <p className="text-xs sm:text-sm text-slate-500 line-clamp-2 leading-relaxed mb-5 flex-1">
+        <p className="text-xs sm:text-sm text-[#8299A5] line-clamp-2 leading-relaxed mb-5 flex-1">
           {article.excerpt}
         </p>
 
         {/* Card Footer: Author & Read More Link */}
-        <div className="pt-3.5 border-t border-slate-100 flex items-center justify-between text-xs">
+        <div className="pt-3.5 border-t border-[#E2EAF0] flex items-center justify-between text-xs">
           <div className="flex items-center gap-2 min-w-0 pr-2">
             {article.authorImage ? (
               <img
@@ -576,20 +576,20 @@ function ArticleCard({ article }: { article: TransformedArticle }) {
                 className="w-5 h-5 rounded-full object-cover shrink-0"
               />
             ) : (
-              <div className="w-5 h-5 rounded-full bg-sky-500 text-white font-bold flex items-center justify-center text-[10px] shrink-0">
+              <div className="w-5 h-5 rounded-full bg-[#3B9ECF] text-white font-bold flex items-center justify-center text-[10px] shrink-0">
                 {article.authorName.slice(0, 1).toUpperCase()}
               </div>
             )}
-            <span className="text-slate-500 font-medium truncate">
+            <span className="text-[#8299A5] font-medium truncate">
               {article.authorName}
             </span>
           </div>
 
           <Link
             href={`/artikel/${encodeURIComponent(article.slug)}`}
-            className="font-bold text-sky-600 hover:text-sky-700 inline-flex items-center shrink-0"
+            className="font-bold text-[#3B9ECF] hover:text-[#274454] inline-flex items-center shrink-0"
           >
-            <span>Baca</span>
+            <span>Baca Selengkapnya</span>
           </Link>
         </div>
       </div>

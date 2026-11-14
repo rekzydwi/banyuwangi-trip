@@ -197,74 +197,116 @@ export default async function HomePage() {
         {/* Hero Content (Strictly matching reference) */}
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full pt-32 pb-20 sm:py-36">
           <div className="max-w-2xl text-left">
-            <h1 className="text-4xl sm:text-6xl md:text-7xl lg:text-[76px] font-bold text-white tracking-tight leading-[1.08] mb-6 drop-shadow-sm font-sans">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-[#3B9ECF] text-xs font-bold uppercase tracking-wider mb-5 animate-fade-in-up">
+              <span className="w-2 h-2 rounded-full bg-[#3B9ECF] animate-pulse" />
+              <span>Tripture Experience Banyuwangi</span>
+            </div>
+
+            <h1 className="text-4xl sm:text-6xl md:text-7xl lg:text-[76px] font-extrabold text-white tracking-tight leading-[1.08] mb-6 drop-shadow-md font-sans animate-fade-in-up">
               fine more experience
             </h1>
 
-            <p className="text-sm sm:text-base md:text-lg text-white/90 leading-relaxed mb-8 font-light drop-shadow-xs max-w-xl">
+            <p className="text-sm sm:text-base md:text-lg text-[#E2EAF0] leading-relaxed mb-8 font-normal drop-shadow-xs max-w-xl animate-fade-in-up">
               Rasakan petualangan terbaik di Banyuwangi bersama Tripture. Jelajahi keindahan alam, budaya, dan kuliner khas Banyuwangi dengan panduan terpercaya.
             </p>
 
-            <div className="flex flex-wrap items-center gap-3.5 sm:gap-4">
+            <div className="flex flex-wrap items-center gap-3.5 sm:gap-4 animate-fade-in-up">
               <a
                 href={`https://wa.me/${process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "6281234567890"}?text=Halo%20Tripture,%20saya%20ingin%20konsultasi%20paket%20wisata`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center justify-center gap-2 px-6 py-2.5 sm:px-7 sm:py-3 rounded-full bg-sky-500 hover:bg-sky-600 text-white font-semibold text-xs sm:text-sm transition-all duration-200 shadow-md hover:scale-102 active:scale-98"
+                className="inline-flex items-center justify-center gap-2 px-6 py-2.5 sm:px-7 sm:py-3 rounded-full bg-[#3B9ECF] hover:bg-[#2b84b2] text-white font-bold text-xs sm:text-sm transition-all duration-300 shadow-lg shadow-[#3B9ECF]/25 hover:shadow-xl hover:shadow-[#3B9ECF]/40 hover:-translate-y-0.5 active:translate-y-0"
               >
                 <WhatsAppIcon className="w-4 h-4 text-white" />
-                <span>WhatsApp</span>
+                <span>Konsultasi WhatsApp</span>
               </a>
               <Link
                 href="/packages"
-                className="inline-flex items-center justify-center px-6 py-2.5 sm:px-7 sm:py-3 rounded-full bg-black/35 hover:bg-black/55 text-white border border-white/60 font-semibold text-xs sm:text-sm transition-all duration-200 shadow-sm hover:scale-102 active:scale-98"
+                className="inline-flex items-center justify-center px-6 py-2.5 sm:px-7 sm:py-3 rounded-full bg-white/10 hover:bg-white/20 text-white border border-white/30 backdrop-blur-md font-bold text-xs sm:text-sm transition-all duration-300 shadow-sm hover:-translate-y-0.5 active:translate-y-0"
               >
-                <span>View Packages</span>
+                <span>Lihat Paket Wisata</span>
               </Link>
             </div>
           </div>
         </div>
 
-        {/* Bottom Right Badge: "• Trusted by 10,000+ Travelers" */}
-        <div className="absolute bottom-8 right-6 sm:right-12 z-20">
-          <div className="inline-flex items-center gap-2 px-4 sm:px-5 py-2 sm:py-2.5 rounded-full bg-white text-slate-800 text-xs sm:text-sm font-medium shadow-xl shadow-black/20 hover:scale-102 transition-transform">
-            <span className="w-2 h-2 rounded-full bg-slate-900 shrink-0" />
-            <span>Trusted by 10,000+ Travelers</span>
+        {/* Bottom Right Floating Badge: Authentic Verified Travel Seal */}
+        <div className="absolute bottom-6 sm:bottom-8 right-4 sm:right-8 lg:right-12 z-20 animate-float hidden sm:block">
+          <div className="flex items-center gap-3 px-4 py-3 rounded-2xl bg-white/95 backdrop-blur-md border border-[#E2EAF0] shadow-xl shadow-slate-900/15 text-[#1B3A4B] hover:scale-102 transition-transform">
+            <div className="w-10 h-10 rounded-xl bg-[#F3F8FA] border border-[#E2EAF0] text-[#3B9ECF] flex items-center justify-center shrink-0 shadow-2xs">
+              <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12c0 1.268-.63 2.39-1.593 3.068a3.745 3.745 0 0 1-1.043 3.296 3.745 3.745 0 0 1-3.296 1.043A3.745 3.745 0 0 1 12 21c-1.268 0-2.39-.63-3.068-1.593a3.746 3.746 0 0 1-3.296-1.043 3.745 3.745 0 0 1-1.043-3.296A3.745 3.745 0 0 1 3 12c0-1.268.63-2.39 1.593-3.068a3.745 3.745 0 0 1 1.043-3.296 3.746 3.746 0 0 1 3.296-1.043A3.746 3.746 0 0 1 12 3c1.268 0 2.39.63 3.068 1.593a3.746 3.746 0 0 1 3.296 1.043 3.746 3.746 0 0 1 1.043 3.296A3.745 3.745 0 0 1 21 12Z" />
+              </svg>
+            </div>
+            <div>
+              <div className="flex items-center gap-1.5">
+                <span className="text-xs sm:text-sm font-extrabold text-[#1B3A4B] tracking-tight">10.000+ Wisatawan</span>
+                <span className="inline-flex items-center text-[11px] font-bold text-amber-500">
+                  ★ 4.9
+                </span>
+              </div>
+              <p className="text-[11px] text-[#8299A5] font-medium">Tur Resmi Banyuwangi</p>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* ─── 3. Section "Kenapa Harus Tripture?" with Topographic Waves ─── */}
-      <section className="relative py-20 sm:py-28 bg-gradient-to-r from-[#0a1e36] via-[#0d2a4a] to-[#0a1e36] text-white overflow-hidden">
-        {/* Topographic Contour Elevation Overlay */}
+      {/* ─── 3. Section "Kenapa Memilih Trip Banyuwangi?" with Topographic Waves ─── */}
+      <section className="relative py-20 sm:py-28 bg-gradient-to-b from-[#F3F8FA] via-white to-[#F3F8FA] text-[#1B3A4B] border-y border-[#E2EAF0] overflow-hidden">
+        {/* Topographic Contour Elevation Overlay (Soft Sky Blue) */}
         <div className="absolute inset-0 opacity-20 pointer-events-none">
           <svg className="w-full h-full" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none" viewBox="0 0 1440 600">
-            <path d="M-100,100 C200,20 400,220 700,110 C1000,0 1200,180 1540,90" fill="none" stroke="#ffffff" strokeWidth="1.5" />
-            <path d="M-100,180 C220,100 420,280 720,190 C1020,80 1220,250 1540,170" fill="none" stroke="#ffffff" strokeWidth="1.2" />
-            <path d="M-100,260 C240,180 440,340 740,270 C1040,160 1240,320 1540,250" fill="none" stroke="#ffffff" strokeWidth="1.5" />
-            <path d="M-100,340 C260,260 460,400 760,350 C1060,240 1260,390 1540,330" fill="none" stroke="#ffffff" strokeWidth="1.2" />
-            <path d="M-100,420 C280,340 480,460 780,430 C1080,320 1280,460 1540,410" fill="none" stroke="#ffffff" strokeWidth="1.5" />
-            <path d="M-100,500 C300,420 500,520 800,510 C1100,400 1300,530 1540,490" fill="none" stroke="#ffffff" strokeWidth="1.2" />
+            <path d="M-100,100 C200,20 400,220 700,110 C1000,0 1200,180 1540,90" fill="none" stroke="#3B9ECF" strokeWidth="1.5" />
+            <path d="M-100,180 C220,100 420,280 720,190 C1020,80 1220,250 1540,170" fill="none" stroke="#3B9ECF" strokeWidth="1.2" />
+            <path d="M-100,260 C240,180 440,340 740,270 C1040,160 1240,320 1540,250" fill="none" stroke="#3B9ECF" strokeWidth="1.5" />
+            <path d="M-100,340 C260,260 460,400 760,350 C1060,240 1260,390 1540,330" fill="none" stroke="#3B9ECF" strokeWidth="1.2" />
+            <path d="M-100,420 C280,340 480,460 780,430 C1080,320 1280,460 1540,410" fill="none" stroke="#3B9ECF" strokeWidth="1.5" />
+            <path d="M-100,500 C300,420 500,520 800,510 C1100,400 1300,530 1540,490" fill="none" stroke="#3B9ECF" strokeWidth="1.2" />
           </svg>
         </div>
 
         <div className="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <h2 className="text-2xl sm:text-4xl md:text-5xl font-extrabold tracking-tight text-white mb-6">
-            Kenapa Harus Tripture?
+          <span className="text-xs font-bold uppercase tracking-widest text-[#3B9ECF] block mb-2">
+            — TENTANG KAMI —
+          </span>
+          <h2 className="text-2xl sm:text-4xl md:text-5xl font-extrabold tracking-tight text-[#1B3A4B] mb-6">
+            Kenapa Memilih Trip Banyuwangi?
           </h2>
-          <p className="text-xs sm:text-sm md:text-base text-white/90 leading-relaxed font-normal max-w-3xl mx-auto">
+          <p className="text-xs sm:text-sm md:text-base text-[#274454] leading-relaxed font-normal max-w-3xl mx-auto mb-10">
             PT TRIPTURE EXPERIENCE INDONESIA adalah perusahaan yang berjalan di bidang jasa perjalanan wisata dan penyedia dokumentasi perjalanan di dunia pariwisata. Kami hadir dengan percaya diri bahwa kami akan memberikan pelayanan yang berkesan, aman dan menyenangkan bagi seluruh pelanggan. Berdiri sejak 2025, kami telah memiliki banyak pengalaman untuk memberikan pelayanan yang sangat luar biasa dan tak terlupakan.
           </p>
+
+          {/* Trust Highlights Badges */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-2xl mx-auto">
+            <div className="p-3.5 rounded-xl bg-white border border-[#E2EAF0] shadow-2xs flex items-center justify-center gap-2.5">
+              <div className="w-8 h-8 rounded-lg bg-[#F3F8FA] text-[#3B9ECF] flex items-center justify-center font-bold text-xs shrink-0">
+                ✓
+              </div>
+              <span className="text-xs font-bold text-[#1B3A4B]">Izin Usaha Resmi</span>
+            </div>
+            <div className="p-3.5 rounded-xl bg-white border border-[#E2EAF0] shadow-2xs flex items-center justify-center gap-2.5">
+              <div className="w-8 h-8 rounded-lg bg-[#F3F8FA] text-[#3B9ECF] flex items-center justify-center font-bold text-xs shrink-0">
+                ★
+              </div>
+              <span className="text-xs font-bold text-[#1B3A4B]">Pemandu Lokal Berlisensi</span>
+            </div>
+            <div className="p-3.5 rounded-xl bg-white border border-[#E2EAF0] shadow-2xs flex items-center justify-center gap-2.5">
+              <div className="w-8 h-8 rounded-lg bg-[#F3F8FA] text-[#3B9ECF] flex items-center justify-center font-bold text-xs shrink-0">
+                ♥
+              </div>
+              <span className="text-xs font-bold text-[#1B3A4B]">Jaminan Keamanan Tur</span>
+            </div>
+          </div>
         </div>
       </section>
 
       {/* ─── 4. Section "OUR CORE VALUES" ─── */}
-      <section className="py-20 sm:py-24 bg-white border-b border-slate-100">
+      <section className="py-20 sm:py-24 bg-white border-b border-[#E2EAF0]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <span className="text-xs font-bold uppercase tracking-widest text-sky-500 block mb-2">
+          <span className="text-xs font-bold uppercase tracking-widest text-[#3B9ECF] block mb-2">
             — OUR CORE VALUES —
           </span>
-          <h2 className="text-2xl sm:text-4xl font-extrabold text-slate-900 tracking-tight mb-14">
+          <h2 className="text-2xl sm:text-4xl font-extrabold text-[#1B3A4B] tracking-tight mb-14">
             Guiding Every Journey With Integrity and Passion
           </h2>
 
@@ -272,15 +314,15 @@ export default async function HomePage() {
             {CORE_VALUES.map((val, idx) => (
               <div
                 key={idx}
-                className="flex flex-col items-center text-center p-6 sm:p-7 rounded-2xl bg-white border border-slate-100 hover:border-sky-300 shadow-2xs hover:shadow-md transition-all duration-300"
+                className="flex flex-col items-center text-center p-6 sm:p-7 rounded-2xl bg-white border border-[#E2EAF0] hover:border-[#3B9ECF] shadow-2xs hover:shadow-md transition-all duration-300"
               >
-                <div className="w-13 h-13 rounded-full border border-sky-300 text-sky-500 bg-sky-50/50 flex items-center justify-center mb-4">
+                <div className="w-13 h-13 rounded-full border border-[#E2EAF0] text-[#3B9ECF] bg-[#F3F8FA] flex items-center justify-center mb-4">
                   {val.icon}
                 </div>
-                <h3 className="text-base font-bold text-slate-900 mb-2">
+                <h3 className="text-base font-bold text-[#1B3A4B] mb-2">
                   {val.title}
                 </h3>
-                <p className="text-xs sm:text-sm text-slate-500 leading-relaxed">
+                <p className="text-xs sm:text-sm text-[#8299A5] leading-relaxed">
                   {val.desc}
                 </p>
               </div>
@@ -290,15 +332,15 @@ export default async function HomePage() {
       </section>
 
       {/* ─── 5. Section "Top Destinations Banyuwangi" ─── */}
-      <section id="destinasi" className="py-20 sm:py-24 bg-slate-50 scroll-mt-20">
+      <section id="destinasi" className="py-20 sm:py-24 bg-[#F3F8FA] scroll-mt-20">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col md:flex-row md:items-end justify-between mb-10 gap-3">
             <div>
-              <h2 className="text-2xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
+              <h2 className="text-2xl sm:text-4xl font-extrabold text-[#1B3A4B] tracking-tight">
                 Top Destinations Banyuwangi
               </h2>
             </div>
-            <p className="text-xs sm:text-sm text-slate-500 md:text-right max-w-md">
+            <p className="text-xs sm:text-sm text-[#8299A5] md:text-right max-w-md">
               Discover the most sought-after locations for your next adventure
             </p>
           </div>
@@ -309,7 +351,7 @@ export default async function HomePage() {
               <Link
                 key={idx}
                 href={dest.href}
-                className="group relative h-[400px] sm:h-[440px] rounded-2xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 block"
+                className="group relative h-[400px] sm:h-[440px] rounded-2xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 block border border-[#E2EAF0]"
               >
                 <Image
                   src={dest.image}
@@ -320,7 +362,7 @@ export default async function HomePage() {
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent pointer-events-none" />
                 <div className="absolute top-4 left-4">
-                  <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded bg-white/90 text-slate-800 shadow-2xs">
+                  <span className="text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded bg-white/95 text-[#1B3A4B] shadow-2xs">
                     Banyuwangi
                   </span>
                 </div>
@@ -339,17 +381,17 @@ export default async function HomePage() {
       </section>
 
       {/* ─── 6. Section "Paket Wisata Banyuwangi" ─── */}
-      <section id="paket-wisata" className="py-20 sm:py-24 bg-white border-b border-slate-100">
+      <section id="paket-wisata" className="py-20 sm:py-24 bg-white border-b border-[#E2EAF0]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-8 gap-4">
             <div>
-              <h2 className="text-2xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
+              <h2 className="text-2xl sm:text-4xl font-extrabold text-[#1B3A4B] tracking-tight">
                 Paket Wisata Banyuwangi
               </h2>
             </div>
             <Link
               href="/destinasi"
-              className="inline-flex items-center px-5 py-2.5 rounded-full bg-sky-500 hover:bg-sky-600 text-white font-semibold text-xs sm:text-sm transition-all shadow-xs"
+              className="inline-flex items-center px-5 py-2.5 rounded-full bg-[#3B9ECF] hover:bg-[#2b84b2] text-white font-semibold text-xs sm:text-sm transition-all shadow-xs"
             >
               Discover Destinations
             </Link>
@@ -446,18 +488,18 @@ export default async function HomePage() {
               ))}
             </div>
           ) : (
-            <div className="p-8 sm:p-12 text-center bg-slate-50 rounded-2xl border border-slate-200/80">
-              <p className="text-sm font-semibold text-slate-700 mb-2">
+            <div className="p-8 sm:p-12 text-center bg-[#F3F8FA] rounded-2xl border border-[#E2EAF0]">
+              <p className="text-sm font-semibold text-[#1B3A4B] mb-2">
                 Belum ada paket wisata aktif yang dipublikasikan.
               </p>
-              <p className="text-xs text-slate-500 mb-4">
+              <p className="text-xs text-[#8299A5] mb-4">
                 Silakan hubungi tim kami untuk konsultasi rencana liburan Anda.
               </p>
               <a
                 href={`https://wa.me/${process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "6281234567890"}?text=Halo%20Admin%20Tripture,%20apakah%20ada%20paket%20wisata%20tersedia?`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-sky-500 hover:bg-sky-600 text-white text-xs font-bold shadow-xs transition"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#3B9ECF] hover:bg-[#2b84b2] text-white text-xs font-bold shadow-xs transition"
               >
                 <WhatsAppIcon className="w-4 h-4 text-white" />
                 <span>Hubungi Admin via WhatsApp</span>
@@ -468,22 +510,22 @@ export default async function HomePage() {
       </section>
 
       {/* ─── 7. Section "TESTIMONIALS" ─── */}
-      <section className="py-20 sm:py-24 bg-slate-50 border-b border-slate-100">
+      <section className="py-20 sm:py-24 bg-[#F3F8FA] border-b border-[#E2EAF0]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 mb-12 items-start">
             <div className="lg:col-span-5">
-              <span className="text-xs font-bold uppercase tracking-widest text-sky-500 block mb-2">
+              <span className="text-xs font-bold uppercase tracking-widest text-[#3B9ECF] block mb-2">
                 — TESTIMONIALS —
               </span>
-              <h2 className="text-2xl sm:text-4xl font-extrabold text-slate-900 tracking-tight leading-tight">
+              <h2 className="text-2xl sm:text-4xl font-extrabold text-[#1B3A4B] tracking-tight leading-tight">
                 Travel Memories Shared
               </h2>
             </div>
             <div className="lg:col-span-7 space-y-2">
-              <h3 className="text-sm sm:text-base font-bold text-slate-900">
+              <h3 className="text-sm sm:text-base font-bold text-[#1B3A4B]">
                 Lihat bagaimana TRIPTURE membuat perbedaan dalam perjalanan mereka..
               </h3>
-              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+              <p className="text-xs sm:text-sm text-[#8299A5] leading-relaxed">
                 TRIPTURE hadir untuk menghadirkan pengalaman perjalanan yang tak terlupakan. Dengan layanan profesional, destinasi pilihan, dan panduan berpengalaman, kami memastikan setiap momen perjalanan Anda menjadi kenangan indah.
               </p>
             </div>
@@ -494,7 +536,7 @@ export default async function HomePage() {
             {TESTIMONIALS.map((item, idx) => (
               <div
                 key={idx}
-                className="p-6 rounded-2xl bg-white border border-slate-200/80 shadow-2xs flex flex-col justify-between"
+                className="p-6 rounded-2xl bg-white border border-[#E2EAF0] hover:border-[#3B9ECF]/60 shadow-2xs hover:shadow-md transition-all flex flex-col justify-between"
               >
                 <div>
                   {/* 5 Amber Stars */}
@@ -505,20 +547,20 @@ export default async function HomePage() {
                     <span>★</span>
                     <span>★</span>
                   </div>
-                  <p className="text-xs sm:text-sm text-slate-700 leading-relaxed font-light italic mb-6">
+                  <p className="text-xs sm:text-sm text-[#274454] leading-relaxed font-light italic mb-6">
                     &ldquo;{item.quote}&rdquo;
                   </p>
                 </div>
 
-                <div className="pt-4 border-t border-slate-100 flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-full bg-sky-500 text-white font-bold flex items-center justify-center text-xs shrink-0 shadow-xs">
+                <div className="pt-4 border-t border-[#E2EAF0] flex items-center gap-3">
+                  <div className="w-8 h-8 rounded-full bg-[#3B9ECF] text-white font-bold flex items-center justify-center text-xs shrink-0 shadow-xs">
                     {item.initial}
                   </div>
                   <div>
-                    <h4 className="text-xs font-bold text-slate-900 leading-tight">
+                    <h4 className="text-xs font-bold text-[#1B3A4B] leading-tight">
                       {item.name}
                     </h4>
-                    <span className="text-[11px] text-slate-400">
+                    <span className="text-[11px] text-[#8299A5]">
                       {item.year}
                     </span>
                   </div>
@@ -530,17 +572,17 @@ export default async function HomePage() {
       </section>
 
       {/* ─── 8. Section "Destinations & Kuliner" (Articles) ─── */}
-      <section className="py-20 sm:py-24 bg-white border-b border-slate-100">
+      <section className="py-20 sm:py-24 bg-white border-b border-[#E2EAF0]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
           {/* Section Hero Kicker & Title */}
           <div className="text-center max-w-2xl mx-auto mb-14">
-            <span className="text-xs font-bold uppercase tracking-widest text-sky-500 block mb-2">
+            <span className="text-xs font-bold uppercase tracking-widest text-[#3B9ECF] block mb-2">
               — EXPLORE BANYUWANGI —
             </span>
-            <h2 className="text-2xl sm:text-4xl font-extrabold text-slate-900 tracking-tight mb-3">
+            <h2 className="text-2xl sm:text-4xl font-extrabold text-[#1B3A4B] tracking-tight mb-3">
               Destinations & Kuliner
             </h2>
-            <p className="text-xs sm:text-sm text-slate-500 leading-relaxed">
+            <p className="text-xs sm:text-sm text-[#8299A5] leading-relaxed">
               Temukan destinasi wisata alam, budaya, dan kuliner terbaik di Banyuwangi. Panduan lengkap untuk perjalanan tak terlupakan.
             </p>
           </div>
@@ -548,16 +590,16 @@ export default async function HomePage() {
           {/* Subheader: Artikel Terbaru */}
           <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-8 gap-4">
             <div>
-              <h3 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
+              <h3 className="text-xl sm:text-2xl font-bold text-[#1B3A4B] tracking-tight">
                 Artikel Terbaru
               </h3>
-              <p className="text-xs sm:text-sm text-slate-500 mt-1">
+              <p className="text-xs sm:text-sm text-[#8299A5] mt-1">
                 Destinasi, kuliner, tips perjalanan, dan budaya Banyuwangi.
               </p>
             </div>
             <Link
               href="/artikel"
-              className="inline-flex items-center text-xs sm:text-sm font-semibold text-sky-600 hover:text-sky-700 transition"
+              className="inline-flex items-center text-xs sm:text-sm font-semibold text-[#3B9ECF] hover:text-[#1B3A4B] transition"
             >
               <span>Lihat Semua Artikel</span>
             </Link>
@@ -571,8 +613,8 @@ export default async function HomePage() {
                 href={cat === "Semua" ? "/artikel" : `/artikel?category=${encodeURIComponent(cat)}`}
                 className={`px-4 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-colors ${
                   i === 0
-                    ? "bg-slate-900 text-white"
-                    : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                    ? "bg-[#1B3A4B] text-white"
+                    : "bg-[#F3F8FA] text-[#274454] hover:bg-[#E2EAF0]"
                 }`}
               >
                 {cat}
@@ -586,7 +628,7 @@ export default async function HomePage() {
               {articles.map((art) => (
                 <article
                   key={art.id}
-                  className="group flex flex-col bg-white rounded-2xl border border-slate-200/80 overflow-hidden shadow-2xs hover:shadow-lg transition-all duration-300 hover:-translate-y-1"
+                  className="group flex flex-col bg-white rounded-2xl border border-[#E2EAF0] overflow-hidden shadow-2xs hover:shadow-lg hover:border-[#3B9ECF]/60 transition-all duration-300 hover:-translate-y-1"
                 >
                   <Link
                     href={`/artikel/${encodeURIComponent(art.slug)}`}
@@ -600,7 +642,7 @@ export default async function HomePage() {
                       className="object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
                     />
                     <div className="absolute top-3 left-3 flex items-center gap-1.5 flex-wrap">
-                      <span className="inline-block text-[11px] font-bold text-sky-800 bg-sky-100/90 backdrop-blur-xs px-2.5 py-0.5 rounded-md border border-sky-200/80 shadow-2xs">
+                      <span className="inline-block text-[11px] font-bold text-[#1B3A4B] bg-white/90 backdrop-blur-xs px-2.5 py-0.5 rounded-md border border-[#E2EAF0] shadow-2xs">
                         {art.category}
                       </span>
                       {art.featured && (
@@ -613,29 +655,29 @@ export default async function HomePage() {
                   </Link>
 
                   <div className="p-5 flex flex-col flex-1">
-                    <div className="flex items-center gap-2 text-[11px] text-slate-400 mb-2 font-medium">
+                    <div className="flex items-center gap-2 text-[11px] text-[#8299A5] mb-2 font-medium">
                       <span>{art.date}</span>
                       <span>•</span>
                       <span>{art.readTime}</span>
                     </div>
 
-                    <h3 className="text-base font-bold text-slate-900 group-hover:text-sky-600 transition-colors line-clamp-2 leading-snug mb-2">
+                    <h3 className="text-base font-bold text-[#1B3A4B] group-hover:text-[#3B9ECF] transition-colors line-clamp-2 leading-snug mb-2">
                       <Link href={`/artikel/${encodeURIComponent(art.slug)}`}>
                         {art.title}
                       </Link>
                     </h3>
 
-                    <p className="text-xs text-slate-500 line-clamp-2 leading-relaxed mb-4 flex-1">
+                    <p className="text-xs text-[#8299A5] line-clamp-2 leading-relaxed mb-4 flex-1">
                       {art.excerpt}
                     </p>
 
-                    <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
-                      <span className="text-slate-400 font-medium truncate max-w-[140px]">
+                    <div className="pt-3 border-t border-[#E2EAF0] flex items-center justify-between text-xs">
+                      <span className="text-[#8299A5] font-medium truncate max-w-[140px]">
                         {art.authorName}
                       </span>
                       <Link
                         href={`/artikel/${encodeURIComponent(art.slug)}`}
-                        className="font-bold text-sky-600 hover:text-sky-700 inline-flex items-center"
+                        className="font-bold text-[#3B9ECF] hover:text-[#1B3A4B] inline-flex items-center"
                       >
                         <span>Baca Selengkapnya</span>
                       </Link>
@@ -645,8 +687,8 @@ export default async function HomePage() {
               ))}
             </div>
           ) : (
-            <div className="p-8 text-center bg-slate-50 rounded-2xl border border-slate-200/80">
-              <p className="text-xs sm:text-sm text-slate-500">
+            <div className="p-8 text-center bg-[#F3F8FA] rounded-2xl border border-[#E2EAF0]">
+              <p className="text-xs sm:text-sm text-[#8299A5]">
                 Belum ada artikel yang dipublikasikan saat ini.
               </p>
             </div>
@@ -656,11 +698,11 @@ export default async function HomePage() {
 
       {/* ─── 9. Section "Call to Action" ("Lets Start your Journeys in Banyuwangi") ─── */}
       <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24 w-full">
-        <div className="relative rounded-3xl overflow-hidden bg-gradient-to-r from-[#0a1e36] via-[#0d2a4a] to-[#0a1e36] p-8 sm:p-14 text-center text-white shadow-xl border border-white/10">
+        <div className="relative rounded-3xl overflow-hidden bg-gradient-to-br from-[#1B3A4B] via-[#204052] to-[#274454] p-8 sm:p-14 text-center text-white shadow-xl shadow-[#1B3A4B]/20 border border-[#274454]">
           <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight mb-3">
             Lets Start your Journeys in Banyuwangi
           </h2>
-          <p className="text-xs sm:text-sm md:text-base text-slate-200 max-w-xl mx-auto leading-relaxed mb-8">
+          <p className="text-xs sm:text-sm md:text-base text-[#E2EAF0] max-w-xl mx-auto leading-relaxed mb-8 font-light">
             Hubungi kami sekarang untuk mendapatkan penawaran terbaik. Kami siap membantu merencanakan perjalanan wisata impian Anda di Banyuwangi
           </p>
 
@@ -669,14 +711,14 @@ export default async function HomePage() {
               href={`https://wa.me/${process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "6281234567890"}?text=Halo%20Tripture,%20saya%20ingin%20merencanakan%20perjalanan`}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-sky-500 hover:bg-sky-600 text-white font-semibold text-xs sm:text-sm shadow-md transition-all hover:scale-102"
+              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#3B9ECF] hover:bg-[#2b84b2] text-white font-bold text-xs sm:text-sm shadow-md transition-all hover:scale-102 active:scale-98"
             >
               <WhatsAppIcon className="w-4 h-4 text-white" />
               <span>WhatsApp</span>
             </a>
             <Link
               href="/packages"
-              className="inline-flex items-center px-6 py-2.5 rounded-full bg-transparent hover:bg-white/10 text-white border border-white/50 font-semibold text-xs sm:text-sm transition-all hover:scale-102"
+              className="inline-flex items-center px-6 py-2.5 rounded-full bg-white/10 hover:bg-white/20 text-white border border-[#E2EAF0]/40 font-semibold text-xs sm:text-sm transition-all hover:scale-102 active:scale-98"
             >
               View Packages
             </Link>

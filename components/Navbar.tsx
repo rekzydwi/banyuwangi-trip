@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState, useRef, useEffect, useCallback, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/context/auth-context";
+import { BrandLogo } from "@/components/BrandLogo";
 
 const emptySubscribe = () => () => {};
 
@@ -140,44 +141,18 @@ export function Navbar() {
   const isLoggedIn = mounted && Boolean(user);
   const isAuthLoading = !mounted || (loading && !user);
 
-  // Dynamic header styling according to Home page & scroll state:
-  // On Home: transparent when at top (no border, no line), dark navy backdrop when scrolled.
-  // On other pages: solid dark navy and sticky.
   const headerClasses = isHome
     ? scrolled
-      ? "fixed top-0 inset-x-0 z-50 bg-[#0a1626]/95 backdrop-blur-md shadow-md shadow-black/25 border-b border-white/10 transition-all duration-300"
-      : "absolute top-0 inset-x-0 z-50 bg-transparent border-none transition-all duration-300"
-    : "sticky top-0 z-50 w-full bg-[#0a1626] border-b border-white/10 shadow-sm transition-all duration-300";
+      ? "fixed top-0 inset-x-0 z-50 bg-[#1B3A4B]/95 backdrop-blur-md shadow-md border-b border-[#274454] transition-all duration-300 text-white"
+      : "absolute top-0 inset-x-0 z-50 bg-transparent border-none transition-all duration-300 text-white"
+    : "sticky top-0 z-50 w-full bg-[#1B3A4B] border-b border-[#274454] shadow-md transition-all duration-300 text-white";
 
   return (
     <>
       <header className={headerClasses}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between">
           {/* ─── 1. Brand Logo (Left) ─── */}
-          <Link href="/" className="flex items-center gap-3 group shrink-0">
-            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-tr from-sky-400 to-blue-600 text-white flex items-center justify-center font-bold shadow-md shadow-sky-500/25 group-hover:scale-105 transition-transform shrink-0">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                className="w-5 h-5 sm:w-6 sm:h-6"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="m8 3 4 8 5-5 5 15H2L8 3z" />
-              </svg>
-            </div>
-            <div className="flex flex-col">
-              <span className="font-extrabold text-white tracking-tight text-base sm:text-lg leading-tight drop-shadow-xs">
-                Trip <span className="text-sky-400">Banyuwangi</span>
-              </span>
-              <span className="text-[10px] sm:text-[11px] text-slate-300 font-medium tracking-wide">
-                Sunrise of Java
-              </span>
-            </div>
-          </Link>
+          <BrandLogo variant="light" />
 
           {/* ─── 2. Desktop Navigation Menu (Center) ─── */}
           <nav className="hidden lg:flex items-center gap-1 xl:gap-2 mx-auto" aria-label="Navigasi Utama">
@@ -186,8 +161,8 @@ export function Navbar() {
               href="/"
               className={`px-3 py-2 text-sm font-medium transition-colors ${
                 pathname === "/"
-                  ? "text-white font-semibold"
-                  : "text-white/80 hover:text-white"
+                  ? "text-[#3B9ECF] font-bold"
+                  : "text-[#E2EAF0] hover:text-[#3B9ECF]"
               }`}
             >
               Home
@@ -205,16 +180,16 @@ export function Navbar() {
                 onClick={() => setPackagesOpen((prev) => !prev)}
                 className={`px-3 py-2 text-sm font-medium transition-colors inline-flex items-center gap-1.5 cursor-pointer ${
                   pathname.startsWith("/packages") || packagesOpen
-                    ? "text-white font-semibold"
-                    : "text-white/80 hover:text-white"
+                    ? "text-[#3B9ECF] font-bold"
+                    : "text-[#E2EAF0] hover:text-[#3B9ECF]"
                 }`}
                 aria-expanded={packagesOpen}
                 aria-haspopup="true"
               >
                 <span>Paket Trip</span>
                 <svg
-                  className={`w-3.5 h-3.5 transition-transform duration-200 text-white/70 ${
-                    packagesOpen ? "rotate-180 text-white" : ""
+                  className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                    packagesOpen ? "rotate-180 text-[#3B9ECF]" : "text-[#8299A5]"
                   }`}
                   fill="none"
                   viewBox="0 0 24 24"
@@ -227,9 +202,9 @@ export function Navbar() {
 
               {/* Paket Trip Dropdown Popover */}
               {packagesOpen && (
-                <div className="absolute left-1/2 -translate-x-1/2 mt-2 w-80 rounded-2xl bg-[#0c1c33]/98 border border-white/20 shadow-2xl p-3 z-50 animate-fade-in backdrop-blur-xl">
-                  <div className="px-3 py-2 border-b border-white/10 mb-2">
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-sky-400">
+                <div className="absolute left-1/2 -translate-x-1/2 mt-2 w-80 rounded-2xl p-3 z-50 animate-fade-in bg-[#1B3A4B] border border-[#274454] shadow-2xl text-white">
+                  <div className="px-3 py-2 border-b border-[#274454] mb-2">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-[#3B9ECF]">
                       Pilihan Paket Wisata
                     </span>
                   </div>
@@ -241,31 +216,31 @@ export function Navbar() {
                         onClick={() => setPackagesOpen(false)}
                         className={`block p-2.5 rounded-xl transition-all group ${
                           pathname === item.href
-                            ? "bg-sky-500/20 text-sky-300"
-                            : "hover:bg-white/10 text-slate-200"
+                            ? "bg-[#274454] text-[#3B9ECF] font-bold"
+                            : "hover:bg-[#274454] text-[#E2EAF0]"
                         }`}
                       >
                         <div className="flex items-center justify-between">
-                          <span className="text-xs font-bold group-hover:text-sky-300 transition-colors">
+                          <span className="text-xs font-bold transition-colors group-hover:text-[#3B9ECF]">
                             {item.title}
                           </span>
                           {item.badge && (
-                            <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-md bg-sky-500/20 text-sky-300 border border-sky-400/30">
+                            <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-md bg-[#3B9ECF]/20 text-[#3B9ECF] border border-[#3B9ECF]/30">
                               {item.badge}
                             </span>
                           )}
                         </div>
-                        <p className="text-[11px] text-slate-400 mt-0.5 line-clamp-1 leading-snug">
+                        <p className="text-[11px] mt-0.5 line-clamp-1 leading-snug text-[#8299A5]">
                           {item.desc}
                         </p>
                       </Link>
                     ))}
                   </div>
-                  <div className="pt-2 mt-2 border-t border-white/10">
+                  <div className="pt-2 mt-2 border-t border-[#274454]">
                     <Link
                       href="/packages"
                       onClick={() => setPackagesOpen(false)}
-                      className="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold text-sky-400 hover:bg-sky-500/10 transition-colors"
+                      className="flex items-center justify-between px-3 py-2 rounded-xl text-xs font-bold text-[#3B9ECF] hover:bg-[#274454] transition-colors"
                     >
                       <span>Lihat Semua Paket</span>
                     </Link>
@@ -279,8 +254,8 @@ export function Navbar() {
               href={isHome ? "#destinasi" : "/#destinasi"}
               className={`px-3 py-2 text-sm font-medium transition-colors ${
                 pathname.startsWith("/destinasi")
-                  ? "text-white font-bold"
-                  : "text-white/80 hover:text-white"
+                  ? "text-[#3B9ECF] font-bold"
+                  : "text-[#E2EAF0] hover:text-[#3B9ECF]"
               }`}
             >
               Destinasi
@@ -291,8 +266,8 @@ export function Navbar() {
               href="/artikel"
               className={`px-3 py-2 text-sm font-medium transition-colors ${
                 pathname.startsWith("/artikel")
-                  ? "text-white font-semibold"
-                  : "text-white/80 hover:text-white"
+                  ? "text-[#3B9ECF] font-bold"
+                  : "text-[#E2EAF0] hover:text-[#3B9ECF]"
               }`}
             >
               Artikel
@@ -303,8 +278,8 @@ export function Navbar() {
               href="/tentang-kami"
               className={`px-3 py-2 text-sm font-medium transition-colors ${
                 pathname === "/tentang-kami"
-                  ? "text-white font-semibold"
-                  : "text-white/80 hover:text-white"
+                  ? "text-[#3B9ECF] font-bold"
+                  : "text-[#E2EAF0] hover:text-[#3B9ECF]"
               }`}
             >
               Tentang Kami
@@ -315,8 +290,8 @@ export function Navbar() {
               href="/contact"
               className={`px-3 py-2 text-sm font-medium transition-colors ${
                 pathname === "/contact"
-                  ? "text-white font-semibold"
-                  : "text-white/80 hover:text-white"
+                  ? "text-[#3B9ECF] font-bold"
+                  : "text-[#E2EAF0] hover:text-[#3B9ECF]"
               }`}
             >
               Contact
@@ -326,25 +301,27 @@ export function Navbar() {
           {/* ─── 3. Desktop Right Side Action (Auth: Masuk / Daftar OR User Menu) ─── */}
           <div className="hidden lg:flex items-center gap-2.5 shrink-0">
             {isAuthLoading ? (
-              <div className="h-9 w-28 rounded-xl bg-white/10 animate-pulse" />
+              <div className="h-9 w-28 rounded-xl animate-pulse bg-white/10" />
             ) : isLoggedIn && user ? (
               <div className="relative" ref={userDropdownRef}>
                 <button
                   type="button"
                   onClick={() => setUserDropdownOpen((v) => !v)}
-                  className="flex items-center gap-2 p-1.5 pr-3 rounded-full border border-white/20 bg-white/10 hover:bg-white/20 text-white transition cursor-pointer"
+                  className="flex items-center gap-2.5 p-1 pl-1.5 pr-3 rounded-full transition-all duration-200 cursor-pointer border border-[#274454] bg-[#274454]/80 hover:bg-[#274454] hover:border-[#3B9ECF]/60 text-white shadow-xs"
                   aria-expanded={userDropdownOpen}
                   aria-haspopup="true"
                   title={`Akun: ${user.name}`}
                 >
-                  <div className="w-8 h-8 rounded-full bg-sky-500 text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-xs">
+                  <div className="w-7 h-7 rounded-full flex items-center justify-center font-bold text-xs shrink-0 shadow-2xs bg-[#3B9ECF] text-white ring-2 ring-[#3B9ECF]/30">
                     {user.name.charAt(0).toUpperCase()}
                   </div>
-                  <span className="text-xs font-semibold max-w-[120px] truncate">
+                  <span className="text-xs font-semibold max-w-[120px] truncate text-white">
                     {user.name}
                   </span>
                   <svg
-                    className={`w-3.5 h-3.5 transition-transform text-slate-300 ${userDropdownOpen ? "rotate-180" : ""}`}
+                    className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                      userDropdownOpen ? "rotate-180" : ""
+                    } text-[#8299A5]`}
                     fill="none"
                     viewBox="0 0 24 24"
                     stroke="currentColor"
@@ -355,19 +332,19 @@ export function Navbar() {
 
                 {/* Dropdown Menu User */}
                 {userDropdownOpen && (
-                  <div className="absolute right-0 mt-2 w-64 bg-[#0c1c33] rounded-2xl shadow-2xl border border-white/15 py-1 z-50 animate-fade-in divide-y divide-white/10 text-white backdrop-blur-xl">
-                    <div className="flex items-center gap-3 px-4 py-3 bg-white/5">
-                      <div className="w-9 h-9 rounded-full bg-sky-500 text-white flex items-center justify-center font-bold text-sm shrink-0">
+                  <div className="absolute right-0 mt-2 w-64 rounded-2xl shadow-2xl py-1 z-50 animate-fade-in divide-y bg-[#1B3A4B] border border-[#274454] text-white divide-[#274454]">
+                    <div className="flex items-center gap-3 px-4 py-3 bg-[#274454]/60">
+                      <div className="w-9 h-9 rounded-full bg-[#3B9ECF] text-white flex items-center justify-center font-bold text-sm shrink-0 shadow-2xs">
                         {user.name.charAt(0).toUpperCase()}
                       </div>
                       <div className="min-w-0 flex-1">
-                        <p className="text-xs font-bold text-white truncate leading-tight">
+                        <p className="text-xs font-bold truncate leading-tight text-white">
                           {user.name}
                         </p>
-                        <p className="text-[11px] text-slate-400 truncate mt-0.5">
+                        <p className="text-[11px] truncate mt-0.5 text-[#8299A5]">
                           {user.email}
                         </p>
-                        <span className="inline-block mt-1 text-[9px] font-bold uppercase tracking-wider text-sky-300 bg-sky-500/20 border border-sky-400/30 px-1.5 py-0.2 rounded">
+                        <span className="inline-block mt-1 text-[9px] font-bold uppercase tracking-wider text-[#3B9ECF] bg-[#1B3A4B] border border-[#3B9ECF]/30 px-1.5 py-0.2 rounded">
                           Role: {user.role}
                         </span>
                       </div>
@@ -378,9 +355,9 @@ export function Navbar() {
                         <Link
                           href="/admin"
                           onClick={() => setUserDropdownOpen(false)}
-                          className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-200 hover:bg-white/10 hover:text-sky-300 transition-colors"
+                          className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium transition-colors text-[#E2EAF0] hover:bg-[#274454] hover:text-[#3B9ECF]"
                         >
-                          <svg className="w-4 h-4 text-sky-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                          <svg className="w-4 h-4 text-[#3B9ECF]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                             <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 6A2.25 2.25 0 0 1 6 3.75h2.25A2.25 2.25 0 0 1 10.5 6v2.25a2.25 2.25 0 0 1-2.25 2.25H6a2.25 2.25 0 0 1-2.25-2.25V6ZM3.75 15.75A2.25 2.25 0 0 1 6 13.5h2.25a2.25 2.25 0 0 1 2.25 2.25V18a2.25 2.25 0 0 1-2.25 2.25H6A2.25 2.25 0 0 1 3.75 18v-2.25ZM13.5 6a2.25 2.25 0 0 1 2.25-2.25H18A2.25 2.25 0 0 1 20.25 6v2.25A2.25 2.25 0 0 1 18 10.5h-2.25a2.25 2.25 0 0 1-2.25-2.25V6ZM13.5 15.75a2.25 2.25 0 0 1 2.25-2.25H18a2.25 2.25 0 0 1 2.25 2.25V18A2.25 2.25 0 0 1 18 20.25h-2.25A2.25 2.25 0 0 1 13.5 18v-2.25Z" />
                           </svg>
                           <span>Dashboard Admin</span>
@@ -390,9 +367,9 @@ export function Navbar() {
                       <Link
                         href="/account"
                         onClick={() => setUserDropdownOpen(false)}
-                        className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-200 hover:bg-white/10 hover:text-sky-300 transition-colors"
+                        className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium transition-colors text-[#E2EAF0] hover:bg-[#274454] hover:text-[#3B9ECF]"
                       >
-                        <svg className="w-4 h-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                        <svg className="w-4 h-4 text-[#8299A5]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                           <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.501 20.118a7.5 7.5 0 0 1 14.998 0A17.933 17.933 0 0 1 12 21.75c-2.676 0-5.216-.584-7.499-1.632Z" />
                         </svg>
                         <span>Akun Saya</span>
@@ -401,9 +378,9 @@ export function Navbar() {
                       <Link
                         href="/account/bookings"
                         onClick={() => setUserDropdownOpen(false)}
-                        className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-200 hover:bg-white/10 hover:text-sky-300 transition-colors"
+                        className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium transition-colors text-[#E2EAF0] hover:bg-[#274454] hover:text-[#3B9ECF]"
                       >
-                        <svg className="w-4 h-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                        <svg className="w-4 h-4 text-[#8299A5]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                           <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 6v.75m0 3v.75m0 3v.75m0 3V18m-9-5.25h5.25M7.5 15h3M3.375 5.25c-.621 0-1.125.504-1.125 1.125v3.026a2.999 2.999 0 0 1 0 5.198v3.026c0 .621.504 1.125 1.125 1.125h17.25c.621 0 1.125-.504 1.125-1.125v-3.026a2.999 2.999 0 0 1 0-5.198V6.375c0-.621-.504-1.125-1.125-1.125H3.375Z" />
                         </svg>
                         <span>Pesanan Saya</span>
@@ -412,9 +389,9 @@ export function Navbar() {
                       <Link
                         href="/packages"
                         onClick={() => setUserDropdownOpen(false)}
-                        className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-200 hover:bg-white/10 hover:text-sky-300 transition-colors"
+                        className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium transition-colors text-[#E2EAF0] hover:bg-[#274454] hover:text-[#3B9ECF]"
                       >
-                        <svg className="w-4 h-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                        <svg className="w-4 h-4 text-[#8299A5]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                           <path strokeLinecap="round" strokeLinejoin="round" d="m8 3 4 8 5-5 5 15H2L8 3z" />
                         </svg>
                         <span>Daftar Paket Wisata</span>
@@ -426,7 +403,7 @@ export function Navbar() {
                         type="button"
                         onClick={handleLogout}
                         disabled={loggingOut}
-                        className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-rose-400 hover:bg-rose-500/10 transition-colors cursor-pointer disabled:opacity-50"
+                        className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-rose-300 hover:bg-rose-500/20 transition-colors cursor-pointer disabled:opacity-50"
                       >
                         <svg className="w-4 h-4 text-rose-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                           <path strokeLinecap="round" strokeLinejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3h-6a2.25 2.25 0 0 0-2.25 2.25v13.5A2.25 2.25 0 0 0 7.5 21h6a2.25 2.25 0 0 0 2.25-2.25V15M12 9l-3 3m0 0 3 3m-3-3h12.75" />
@@ -441,7 +418,7 @@ export function Navbar() {
               <div className="flex items-center gap-2.5">
                 <Link
                   href="/login"
-                  className="px-4 py-2 rounded-full text-xs sm:text-sm font-medium text-white/90 hover:text-white hover:bg-white/10 border border-white/30 backdrop-blur-xs transition active:scale-95"
+                  className="px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition active:scale-95 text-white hover:text-[#3B9ECF] hover:bg-white/10 border border-[#274454] bg-[#274454]/60"
                 >
                   Masuk
                 </Link>
@@ -449,7 +426,7 @@ export function Navbar() {
                   href={`https://wa.me/${process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "6281234567890"}?text=Halo%20Tripture`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="px-5 py-2 rounded-full text-xs sm:text-sm font-semibold bg-sky-500 hover:bg-sky-600 text-white shadow-sm transition active:scale-95 inline-flex items-center gap-1.5"
+                  className="px-5 py-2 rounded-full text-xs sm:text-sm font-semibold bg-[#3B9ECF] hover:bg-[#2b84b2] text-white shadow-xs hover:shadow transition active:scale-95 inline-flex items-center gap-1.5"
                 >
                   WhatsApp
                 </a>
@@ -463,14 +440,14 @@ export function Navbar() {
               <button
                 type="button"
                 onClick={() => setMobileDrawerOpen(true)}
-                className="w-8 h-8 rounded-full bg-sky-500 text-white flex items-center justify-center font-bold text-xs shrink-0 border border-sky-300/40"
+                className="w-8 h-8 rounded-full bg-[#3B9ECF] text-white flex items-center justify-center font-bold text-xs shrink-0 ring-2 ring-[#3B9ECF]/40"
               >
                 {user.name.charAt(0).toUpperCase()}
               </button>
             ) : (
               <Link
                 href="/login"
-                className="px-3 py-1.5 rounded-lg text-xs font-semibold text-white/90 hover:text-white bg-white/10 border border-white/25 transition"
+                className="px-3 py-1.5 rounded-lg text-xs font-semibold transition text-white hover:text-[#3B9ECF] bg-[#274454] border border-[#274454]"
               >
                 Masuk
               </Link>
@@ -479,7 +456,7 @@ export function Navbar() {
             <button
               type="button"
               onClick={() => setMobileDrawerOpen(true)}
-              className="p-2 rounded-xl text-white hover:bg-white/10 transition cursor-pointer"
+              className="p-2 rounded-xl transition cursor-pointer text-white hover:bg-white/10"
               aria-label="Buka menu navigasi"
             >
               <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -498,21 +475,14 @@ export function Navbar() {
             onClick={() => setMobileDrawerOpen(false)}
           />
 
-          <div className="fixed inset-y-0 right-0 w-full max-w-sm bg-[#0b1728] border-l border-white/10 shadow-2xl flex flex-col z-10 text-white overflow-y-auto">
+          <div className="fixed inset-y-0 right-0 w-full max-w-sm bg-[#1B3A4B] border-l border-[#274454] shadow-2xl flex flex-col z-10 text-white overflow-y-auto">
             {/* Header Drawer */}
-            <div className="p-4 border-b border-white/10 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <div className="w-7 h-7 rounded-lg bg-sky-500 flex items-center justify-center text-white font-bold text-xs">
-                  TB
-                </div>
-                <span className="font-bold text-sm tracking-tight text-white">
-                  Trip Banyuwangi
-                </span>
-              </div>
+            <div className="p-4 border-b border-[#274454] flex items-center justify-between">
+              <BrandLogo variant="light" size="sm" asLink={false} />
               <button
                 type="button"
                 onClick={() => setMobileDrawerOpen(false)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition cursor-pointer"
+                className="p-1.5 rounded-lg text-[#8299A5] hover:text-white hover:bg-white/10 transition cursor-pointer"
                 aria-label="Tutup menu"
               >
                 <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -523,15 +493,15 @@ export function Navbar() {
 
             {/* User Profile Card Mobile (if logged in) */}
             {isLoggedIn && user ? (
-              <div className="p-4 border-b border-white/10 bg-white/5 space-y-3">
+              <div className="p-4 border-b border-[#274454] bg-[#274454]/60 space-y-3">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-sky-500 text-white flex items-center justify-center font-bold text-base shrink-0">
+                  <div className="w-10 h-10 rounded-full bg-[#3B9ECF] text-white flex items-center justify-center font-bold text-base shrink-0 shadow-xs">
                     {user.name.charAt(0).toUpperCase()}
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-bold text-white truncate">{user.name}</p>
-                    <p className="text-xs text-slate-400 truncate">{user.email}</p>
-                    <span className="inline-block mt-0.5 text-[9px] font-bold uppercase tracking-wider text-sky-300 bg-sky-500/20 px-1.5 py-0.2 rounded">
+                    <p className="text-xs text-[#8299A5] truncate">{user.email}</p>
+                    <span className="inline-block mt-0.5 text-[9px] font-bold uppercase tracking-wider text-[#3B9ECF] bg-[#1B3A4B] border border-[#3B9ECF]/30 px-1.5 py-0.2 rounded">
                       {user.role}
                     </span>
                   </div>
@@ -541,14 +511,14 @@ export function Navbar() {
                   <Link
                     href="/account"
                     onClick={() => setMobileDrawerOpen(false)}
-                    className="p-2 rounded-xl bg-white/10 hover:bg-white/15 text-center text-xs font-semibold text-slate-200 transition"
+                    className="p-2 rounded-xl bg-[#1B3A4B] border border-[#274454] hover:bg-[#203846] text-center text-xs font-semibold text-[#E2EAF0] transition"
                   >
                     Akun Saya
                   </Link>
                   <Link
                     href="/account/bookings"
                     onClick={() => setMobileDrawerOpen(false)}
-                    className="p-2 rounded-xl bg-white/10 hover:bg-white/15 text-center text-xs font-semibold text-slate-200 transition"
+                    className="p-2 rounded-xl bg-[#1B3A4B] border border-[#274454] hover:bg-[#203846] text-center text-xs font-semibold text-[#E2EAF0] transition"
                   >
                     Pesanan Saya
                   </Link>
@@ -558,7 +528,7 @@ export function Navbar() {
                   <Link
                     href="/admin"
                     onClick={() => setMobileDrawerOpen(false)}
-                    className="block w-full py-2 px-3 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs text-center transition"
+                    className="block w-full py-2 px-3 rounded-xl bg-[#3B9ECF] hover:bg-[#2b84b2] text-white font-bold text-xs text-center shadow-xs transition"
                   >
                     Dashboard Admin
                   </Link>
@@ -568,7 +538,7 @@ export function Navbar() {
 
             {/* Navigation Links */}
             <div className="p-4 flex-1 space-y-1">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-3 mb-2">
+              <p className="text-[10px] font-bold uppercase tracking-wider text-[#8299A5] px-3 mb-2">
                 Menu Utama
               </p>
 
@@ -576,7 +546,7 @@ export function Navbar() {
                 href="/"
                 onClick={() => setMobileDrawerOpen(false)}
                 className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition ${
-                  pathname === "/" ? "bg-sky-500/20 text-sky-400 font-bold" : "text-slate-200 hover:bg-white/5"
+                  pathname === "/" ? "bg-[#274454] text-[#3B9ECF] font-bold border-l-4 border-[#3B9ECF]" : "text-[#E2EAF0] hover:bg-[#274454]"
                 }`}
               >
                 <span>Home</span>
@@ -587,11 +557,11 @@ export function Navbar() {
                 <button
                   type="button"
                   onClick={() => setMobilePackagesAccordion((v) => !v)}
-                  className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-semibold text-slate-200 hover:bg-white/5 transition"
+                  className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-semibold text-[#E2EAF0] hover:bg-[#274454] transition"
                 >
                   <span>Paket Trip</span>
                   <svg
-                    className={`w-4 h-4 transition-transform ${mobilePackagesAccordion ? "rotate-180 text-sky-400" : ""}`}
+                    className={`w-4 h-4 transition-transform ${mobilePackagesAccordion ? "rotate-180 text-[#3B9ECF]" : "text-[#8299A5]"}`}
                     fill="none"
                     viewBox="0 0 24 24"
                     stroke="currentColor"
@@ -609,8 +579,8 @@ export function Navbar() {
                         onClick={() => setMobileDrawerOpen(false)}
                         className={`block px-3 py-2 rounded-lg text-xs font-medium transition ${
                           pathname === item.href
-                            ? "text-sky-400 font-bold bg-white/5"
-                            : "text-slate-300 hover:text-white hover:bg-white/5"
+                            ? "text-[#3B9ECF] font-bold bg-[#274454]"
+                            : "text-[#8299A5] hover:text-white hover:bg-[#274454]"
                         }`}
                       >
                         {item.title}
@@ -625,8 +595,8 @@ export function Navbar() {
                 onClick={() => setMobileDrawerOpen(false)}
                 className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition ${
                   pathname.startsWith("/destinasi")
-                    ? "bg-sky-500/20 text-sky-400 font-bold"
-                    : "text-slate-200 hover:bg-white/5"
+                    ? "bg-[#274454] text-[#3B9ECF] font-bold border-l-4 border-[#3B9ECF]"
+                    : "text-[#E2EAF0] hover:bg-[#274454]"
                 }`}
               >
                 <span>Destinasi</span>
@@ -637,8 +607,8 @@ export function Navbar() {
                 onClick={() => setMobileDrawerOpen(false)}
                 className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition ${
                   pathname.startsWith("/artikel")
-                    ? "bg-sky-500/20 text-sky-400 font-bold"
-                    : "text-slate-200 hover:bg-white/5"
+                    ? "bg-[#274454] text-[#3B9ECF] font-bold border-l-4 border-[#3B9ECF]"
+                    : "text-[#E2EAF0] hover:bg-[#274454]"
                 }`}
               >
                 <span>Artikel</span>
@@ -649,8 +619,8 @@ export function Navbar() {
                 onClick={() => setMobileDrawerOpen(false)}
                 className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition ${
                   pathname === "/tentang-kami"
-                    ? "bg-sky-500/20 text-sky-400 font-bold"
-                    : "text-slate-200 hover:bg-white/5"
+                    ? "bg-[#274454] text-[#3B9ECF] font-bold border-l-4 border-[#3B9ECF]"
+                    : "text-[#E2EAF0] hover:bg-[#274454]"
                 }`}
               >
                 <span>Tentang Kami</span>
@@ -661,8 +631,8 @@ export function Navbar() {
                 onClick={() => setMobileDrawerOpen(false)}
                 className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition ${
                   pathname === "/contact"
-                    ? "bg-sky-500/20 text-sky-400 font-bold"
-                    : "text-slate-200 hover:bg-white/5"
+                    ? "bg-[#274454] text-[#3B9ECF] font-bold border-l-4 border-[#3B9ECF]"
+                    : "text-[#E2EAF0] hover:bg-[#274454]"
                 }`}
               >
                 <span>Contact</span>
@@ -670,13 +640,13 @@ export function Navbar() {
             </div>
 
             {/* Bottom Actions */}
-            <div className="p-4 border-t border-white/10 space-y-2">
+            <div className="p-4 border-t border-[#274454] space-y-2">
               {isLoggedIn ? (
                 <button
                   type="button"
                   onClick={handleLogout}
                   disabled={loggingOut}
-                  className="w-full py-2.5 px-4 rounded-xl bg-rose-500/20 text-rose-300 font-semibold text-xs hover:bg-rose-500/30 transition text-center disabled:opacity-50"
+                  className="w-full py-2.5 px-4 rounded-xl bg-rose-500/15 text-rose-300 font-semibold text-xs hover:bg-rose-500/25 border border-rose-500/30 transition text-center disabled:opacity-50 cursor-pointer"
                 >
                   {loggingOut ? "Mengakhiri sesi..." : "Keluar Akun"}
                 </button>
@@ -685,14 +655,14 @@ export function Navbar() {
                   <Link
                     href="/login"
                     onClick={() => setMobileDrawerOpen(false)}
-                    className="py-2.5 px-3 rounded-xl bg-white/10 hover:bg-white/15 border border-white/20 text-white text-xs font-semibold text-center transition"
+                    className="py-2.5 px-3 rounded-xl bg-[#274454] hover:bg-[#203846] border border-[#274454] text-white text-xs font-semibold text-center transition"
                   >
                     Masuk
                   </Link>
                   <Link
                     href="/register"
                     onClick={() => setMobileDrawerOpen(false)}
-                    className="py-2.5 px-3 rounded-xl bg-sky-500 hover:bg-sky-400 text-white text-xs font-bold text-center shadow-xs transition"
+                    className="py-2.5 px-3 rounded-xl bg-[#3B9ECF] hover:bg-[#2b84b2] text-white text-xs font-bold text-center shadow-xs transition"
                   >
                     Daftar
                   </Link>

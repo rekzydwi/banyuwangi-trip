@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
+import { BrandLogo } from "@/components/BrandLogo";
 
 // ─── WhatsApp Icon ────────────────────────────────────────────────────────────
 function WhatsAppIcon({ className = "w-4 h-4 shrink-0" }: { className?: string }) {
@@ -43,11 +44,11 @@ export function Footer() {
 
   return (
     <>
-      <footer className="relative bg-[#081a2e] text-slate-300 pt-8 mt-16 overflow-hidden">
+      <footer className="relative bg-[#1B3A4B] text-[#E2EAF0] pt-8 mt-16 overflow-hidden">
         {/* Wavy top edge SVG divider (matching reference site visual shape) */}
         <div className="absolute top-0 left-0 right-0 w-full overflow-hidden leading-none pointer-events-none -translate-y-[99%]">
           <svg
-            className="relative block w-full h-8 sm:h-12 md:h-16 text-[#081a2e]"
+            className="relative block w-full h-8 sm:h-12 md:h-16 text-[#1B3A4B]"
             viewBox="0 0 1200 120"
             preserveAspectRatio="none"
             fill="currentColor"
@@ -60,23 +61,18 @@ export function Footer() {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-8 lg:gap-8 items-start">
             {/* ─── Kolom 1: Profil Kantor & Newsletter (lg:col-span-4) ─── */}
             <div className="lg:col-span-4 space-y-4">
-              <Link href="/" className="inline-flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-sky-500 text-white flex items-center justify-center font-bold text-sm shadow-md">
-                  TB
-                </div>
-                <span className="text-xl font-extrabold text-white tracking-tight">
-                  Trip <span className="text-sky-400">Banyuwangi</span>
-                </span>
+              <Link href="/" className="inline-block">
+                <BrandLogo variant="light" size="md" />
               </Link>
 
-              <div className="space-y-2 text-xs sm:text-sm text-slate-300 leading-relaxed">
+              <div className="space-y-2 text-xs sm:text-sm text-[#8299A5] leading-relaxed">
                 <p className="max-w-sm">
                   Jl. Kapten Waroka No.08, Tukangkayu, Kec. Banyuwangi, Kabupaten Banyuwangi, Jawa Timur 68416
                 </p>
                 <p>
                   <a
                     href="mailto:triptureexperience@gmail.com"
-                    className="text-sky-400 hover:text-sky-300 transition-colors font-medium"
+                    className="text-[#3B9ECF] hover:text-white transition-colors font-medium"
                   >
                     banyuwangitrip@gmail.com
                   </a>
@@ -92,20 +88,20 @@ export function Footer() {
                     onChange={(e) => setNewsletterEmail(e.target.value)}
                     placeholder="Email"
                     required
-                    className="w-full bg-[#0d2642] border border-white/20 rounded-full px-4 py-2.5 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-sky-400 pr-12 transition"
+                    className="w-full bg-[#274454] border border-[#274454] rounded-full px-4 py-2.5 text-xs text-white placeholder-[#8299A5] focus:outline-none focus:border-[#3B9ECF] pr-12 transition"
                   />
                   <button
                     type="submit"
                     aria-label="Kirim Email Newsletter"
-                    className="absolute right-1.5 w-8 h-8 rounded-full bg-sky-500 hover:bg-sky-400 text-white flex items-center justify-center transition shadow-xs cursor-pointer"
+                    className="absolute right-1.5 w-8 h-8 rounded-full bg-[#3B9ECF] hover:bg-[#2b84b2] text-white flex items-center justify-center transition shadow-xs cursor-pointer"
                   >
-                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3" />
+                    <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M6 12 3.269 3.125A59.769 59.769 0 0 1 21.485 12 59.768 59.768 0 0 1 3.27 20.875L5.999 12Zm0 0h7.5" />
                     </svg>
                   </button>
                 </div>
                 {newsletterSent && (
-                  <p className="text-[11px] text-sky-400 mt-1.5 font-medium animate-fade-in">
+                  <p className="text-[11px] text-[#3B9ECF] mt-1.5 font-medium animate-fade-in">
                     ✓ Terima kasih! Kami telah mencatat email Anda untuk info promo terbaru.
                   </p>
                 )}
@@ -117,34 +113,34 @@ export function Footer() {
               <h4 className="text-white font-bold text-sm tracking-wider">
                 Navigasi
               </h4>
-              <ul className="space-y-2 text-xs sm:text-sm">
+              <ul className="space-y-2 text-xs sm:text-sm text-[#8299A5]">
                 <li>
-                  <Link href="/" className="hover:text-sky-400 transition-colors">
+                  <Link href="/" className="hover:text-[#3B9ECF] transition-colors">
                     Home
                   </Link>
                 </li>
                 <li>
-                  <Link href="/tentang-kami" className="hover:text-sky-400 transition-colors">
+                  <Link href="/tentang-kami" className="hover:text-[#3B9ECF] transition-colors">
                     Tentang Kami
                   </Link>
                 </li>
                 <li>
-                  <Link href="/destinasi" className="hover:text-sky-400 transition-colors">
+                  <Link href="/destinasi" className="hover:text-[#3B9ECF] transition-colors">
                     Destinasi
                   </Link>
                 </li>
                 <li>
-                  <Link href="/packages" className="hover:text-sky-400 transition-colors">
+                  <Link href="/packages" className="hover:text-[#3B9ECF] transition-colors">
                     Packages
                   </Link>
                 </li>
                 <li>
-                  <Link href="/artikel" className="hover:text-sky-400 transition-colors">
+                  <Link href="/artikel" className="hover:text-[#3B9ECF] transition-colors">
                     Artikel & Panduan
                   </Link>
                 </li>
                 <li>
-                  <Link href="/contact" className="hover:text-sky-400 transition-colors">
+                  <Link href="/contact" className="hover:text-[#3B9ECF] transition-colors">
                     Contact
                   </Link>
                 </li>
@@ -156,29 +152,29 @@ export function Footer() {
               <h4 className="text-white font-bold text-sm tracking-wider">
                 Kategori Paket
               </h4>
-              <ul className="space-y-2 text-xs sm:text-sm">
+              <ul className="space-y-2 text-xs sm:text-sm text-[#8299A5]">
                 <li>
-                  <Link href="/packages/open-trip" className="hover:text-sky-400 transition-colors">
+                  <Link href="/packages/open-trip" className="hover:text-[#3B9ECF] transition-colors">
                     Open Trip
                   </Link>
                 </li>
                 <li>
-                  <Link href="/packages/one-day" className="hover:text-sky-400 transition-colors">
+                  <Link href="/packages/one-day" className="hover:text-[#3B9ECF] transition-colors">
                     One Day Trip
                   </Link>
                 </li>
                 <li>
-                  <Link href="/packages/2d1n" className="hover:text-sky-400 transition-colors">
+                  <Link href="/packages/2d1n" className="hover:text-[#3B9ECF] transition-colors">
                     Private Trip 2D1N
                   </Link>
                 </li>
                 <li>
-                  <Link href="/packages/3d2n" className="hover:text-sky-400 transition-colors">
+                  <Link href="/packages/3d2n" className="hover:text-[#3B9ECF] transition-colors">
                     Paket 3D2N
                   </Link>
                 </li>
                 <li>
-                  <Link href="/contact" className="hover:text-sky-400 transition-colors">
+                  <Link href="/contact" className="hover:text-[#3B9ECF] transition-colors">
                     Group Trip & Gathering
                   </Link>
                 </li>
@@ -190,12 +186,12 @@ export function Footer() {
               <h4 className="text-white font-bold text-sm tracking-wider">
                 Kebijakan
               </h4>
-              <ul className="space-y-2 text-xs sm:text-sm">
+              <ul className="space-y-2 text-xs sm:text-sm text-[#8299A5]">
                 <li>
                   <button
                     type="button"
                     onClick={() => setActiveModal("privacy")}
-                    className="hover:text-sky-400 transition-colors text-left cursor-pointer"
+                    className="hover:text-[#3B9ECF] transition-colors text-left cursor-pointer"
                   >
                     Privacy Policy
                   </button>
@@ -204,7 +200,7 @@ export function Footer() {
                   <button
                     type="button"
                     onClick={() => setActiveModal("terms")}
-                    className="hover:text-sky-400 transition-colors text-left cursor-pointer"
+                    className="hover:text-[#3B9ECF] transition-colors text-left cursor-pointer"
                   >
                     Terms & Conditions
                   </button>
@@ -213,7 +209,7 @@ export function Footer() {
                   <button
                     type="button"
                     onClick={() => setActiveModal("terms")}
-                    className="hover:text-sky-400 transition-colors text-left cursor-pointer"
+                    className="hover:text-[#3B9ECF] transition-colors text-left cursor-pointer"
                   >
                     Accessibility Statement
                   </button>
@@ -222,7 +218,7 @@ export function Footer() {
                   <button
                     type="button"
                     onClick={() => setActiveModal("privacy")}
-                    className="hover:text-sky-400 transition-colors text-left cursor-pointer"
+                    className="hover:text-[#3B9ECF] transition-colors text-left cursor-pointer"
                   >
                     Cookie Policy
                   </button>
@@ -236,7 +232,7 @@ export function Footer() {
                 href={`https://wa.me/${process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "6281234567890"}?text=Halo%20Tripture`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-sky-500 hover:bg-sky-600 text-white font-bold text-xs sm:text-sm shadow-md shadow-sky-500/25 transition-all hover:scale-102"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#3B9ECF] hover:bg-[#2b84b2] text-white font-bold text-xs sm:text-sm shadow-md shadow-[#3B9ECF]/20 transition-all hover:scale-102"
               >
                 <WhatsAppIcon className="w-4 h-4 text-white" />
                 <span>WhatsApp</span>
@@ -245,12 +241,12 @@ export function Footer() {
           </div>
 
           {/* ─── Bottom Copyright & Social Icons Row ─── */}
-          <div className="border-t border-white/10 mt-12 pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
+          <div className="border-t border-[#274454] mt-12 pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#8299A5]">
             <p className="text-center sm:text-left">
               © {new Date().getFullYear()} Tripture Experience. All Rights Reserved.
             </p>
 
-            <div className="flex items-center gap-4 text-slate-400">
+            <div className="flex items-center gap-4 text-[#8299A5]">
               <a
                 href="https://instagram.com"
                 target="_blank"
@@ -288,20 +284,20 @@ export function Footer() {
             if (e.target === e.currentTarget) setActiveModal(null);
           }}
         >
-          <div className="bg-[#0c1c33] text-slate-200 rounded-2xl max-w-lg w-full max-h-[80vh] flex flex-col shadow-2xl border border-white/20 overflow-hidden">
-            <div className="p-5 border-b border-white/10 flex items-center justify-between">
+          <div className="bg-[#1B3A4B] text-[#E2EAF0] rounded-2xl max-w-lg w-full max-h-[80vh] flex flex-col shadow-2xl border border-[#274454] overflow-hidden">
+            <div className="p-5 border-b border-[#274454] flex items-center justify-between">
               <h3 className="font-bold text-base text-white">Ketentuan Layanan Trip Banyuwangi</h3>
               <button
                 type="button"
                 onClick={() => setActiveModal(null)}
-                className="p-1 rounded-lg text-slate-400 hover:text-white cursor-pointer"
+                className="p-1 rounded-lg text-[#8299A5] hover:text-white cursor-pointer"
               >
                 <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
                 </svg>
               </button>
             </div>
-            <div className="p-5 overflow-y-auto space-y-3.5 text-xs text-slate-300 leading-relaxed">
+            <div className="p-5 overflow-y-auto space-y-3.5 text-xs text-[#E2EAF0]/90 leading-relaxed">
               <p>
                 <strong>1. Pemesanan & Pembayaran:</strong> Seluruh pemesanan paket wisata wajib diselesaikan pembayarannya sebelum batas waktu tagihan kedaluwarsa sesuai instruksi Midtrans.
               </p>
@@ -312,11 +308,11 @@ export function Footer() {
                 <strong>3. Keselamatan & Perlengkapan:</strong> Peserta wajib mematuhi instruksi pemandu lokal dan menjaga kelestarian alam Banyuwangi.
               </p>
             </div>
-            <div className="p-4 border-t border-white/10 bg-white/5 flex justify-end">
+            <div className="p-4 border-t border-[#274454] bg-[#274454]/40 flex justify-end">
               <button
                 type="button"
                 onClick={() => setActiveModal(null)}
-                className="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-white text-xs font-semibold"
+                className="px-4 py-2 rounded-xl bg-[#3B9ECF] hover:bg-[#2b84b2] text-white text-xs font-semibold cursor-pointer"
               >
                 Tutup
               </button>
@@ -335,20 +331,20 @@ export function Footer() {
             if (e.target === e.currentTarget) setActiveModal(null);
           }}
         >
-          <div className="bg-[#0c1c33] text-slate-200 rounded-2xl max-w-lg w-full max-h-[80vh] flex flex-col shadow-2xl border border-white/20 overflow-hidden">
-            <div className="p-5 border-b border-white/10 flex items-center justify-between">
+          <div className="bg-[#1B3A4B] text-[#E2EAF0] rounded-2xl max-w-lg w-full max-h-[80vh] flex flex-col shadow-2xl border border-[#274454] overflow-hidden">
+            <div className="p-5 border-b border-[#274454] flex items-center justify-between">
               <h3 className="font-bold text-base text-white">Kebijakan Privasi</h3>
               <button
                 type="button"
                 onClick={() => setActiveModal(null)}
-                className="p-1 rounded-lg text-slate-400 hover:text-white cursor-pointer"
+                className="p-1 rounded-lg text-[#8299A5] hover:text-white cursor-pointer"
               >
                 <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
                 </svg>
               </button>
             </div>
-            <div className="p-5 overflow-y-auto space-y-3.5 text-xs text-slate-300 leading-relaxed">
+            <div className="p-5 overflow-y-auto space-y-3.5 text-xs text-[#E2EAF0]/90 leading-relaxed">
               <p>
                 Kami melindungi privasi data pribadi Anda saat menggunakan platform Trip Banyuwangi.
               </p>
@@ -356,11 +352,11 @@ export function Footer() {
                 <strong>Penggunaan Data:</strong> Data Anda (nama, email, nomor WhatsApp) hanya digunakan untuk keperluan konfirmasi pesanan, koordinasi penjemputan tur dengan pemandu, dan konfirmasi pembayaran.
               </p>
             </div>
-            <div className="p-4 border-t border-white/10 bg-white/5 flex justify-end">
+            <div className="p-4 border-t border-[#274454] bg-[#274454]/40 flex justify-end">
               <button
                 type="button"
                 onClick={() => setActiveModal(null)}
-                className="px-4 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-white text-xs font-semibold"
+                className="px-4 py-2 rounded-xl bg-[#3B9ECF] hover:bg-[#2b84b2] text-white text-xs font-semibold cursor-pointer"
               >
                 Tutup
               </button>

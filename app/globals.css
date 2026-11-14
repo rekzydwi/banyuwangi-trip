@@ -1,17 +1,52 @@
 @import "tailwindcss";
 
 @theme {
-  --color-primary-50: #f0f9ff;
-  --color-primary-100: #e0f2fe;
-  --color-primary-200: #bae6fd;
-  --color-primary-300: #7dd3fc;
-  --color-primary-400: #38bdf8;
-  --color-primary-500: #0ea5e9;
-  --color-primary-600: #0284c7;
-  --color-primary-700: #0369a1;
-  --color-primary-800: #075985;
-  --color-primary-900: #0c4a6e;
-  --color-primary-950: #082f49;
+  /* ─── Tripture Experience Visual Identity Tokens ─── */
+  --color-dark-teal: #1B3A4B;
+  --color-muted-blue: #274454;
+  --color-sky-blue: #3B9ECF;
+  --color-soft-bg: #F3F8FA;
+  --color-border-subtle: #E2EAF0;
+  --color-text-secondary: #8299A5;
+
+  /* Primary Scale aligned with Sky Blue #3B9ECF & Dark Teal #1B3A4B */
+  --color-primary-50: #F3F8FA;
+  --color-primary-100: #E2EAF0;
+  --color-primary-200: #B9D7E8;
+  --color-primary-300: #7EBEDC;
+  --color-primary-400: #3B9ECF;
+  --color-primary-500: #3B9ECF;
+  --color-primary-600: #3B9ECF;
+  --color-primary-700: #2B84B2;
+  --color-primary-800: #274454;
+  --color-primary-900: #1B3A4B;
+  --color-primary-950: #102430;
+
+  /* Sky Palette Override to directly bind Tailwind sky-* utilities to Tripture Experience */
+  --color-sky-50: #F3F8FA;
+  --color-sky-100: #E2EAF0;
+  --color-sky-200: #B9D7E8;
+  --color-sky-300: #7EBEDC;
+  --color-sky-400: #3B9ECF;
+  --color-sky-500: #3B9ECF;
+  --color-sky-600: #3B9ECF;
+  --color-sky-700: #2B84B2;
+  --color-sky-800: #274454;
+  --color-sky-900: #1B3A4B;
+  --color-sky-950: #102430;
+
+  /* Slate Scale Harmonized with Neutral Light Backgrounds & Dark Teal Surfaces */
+  --color-slate-50: #F3F8FA;
+  --color-slate-100: #E2EAF0;
+  --color-slate-200: #E2EAF0;
+  --color-slate-300: #CBD5E1;
+  --color-slate-400: #8299A5;
+  --color-slate-500: #8299A5;
+  --color-slate-600: #274454;
+  --color-slate-700: #274454;
+  --color-slate-800: #1B3A4B;
+  --color-slate-900: #1B3A4B;
+  --color-slate-950: #0F172A;
 
   --color-accent-50: #fffbeb;
   --color-accent-100: #fef3c7;
@@ -51,8 +86,8 @@
     text-rendering: optimizeLegibility;
   }
   body {
-    background-color: #f8fafc;
-    color: #0f172a;
+    background-color: #F3F8FA;
+    color: #1B3A4B;
     font-family: var(--font-sans);
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
@@ -344,7 +379,7 @@
   }
 }
 
-/* ─── Modal / Drawer Animations ─── */
+/* ─── Modal / Drawer & UI Motion Animations ─── */
 @keyframes slideUpModal {
   from {
     transform: translateY(100%);
@@ -371,4 +406,64 @@
 }
 .animate-fade-in {
   animation: fadeInModal 0.18s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes floatBadge {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+.animate-float {
+  animation: floatBadge 3.6s ease-in-out infinite;
+}
+
+@keyframes fadeInUpKeyframes {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.animate-fade-in-up {
+  animation: fadeInUpKeyframes 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes pulseGlow {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.85;
+    transform: scale(1.03);
+  }
+}
+.animate-pulse-subtle {
+  animation: pulseGlow 2.5s ease-in-out infinite;
+}
+
+/* Smooth Interactive Hover Lift */
+.hover-lift {
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.hover-lift:hover {
+  transform: translateY(-3px);
+}
+
+/* Accessibility: Respect User's Reduced Motion Preference */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

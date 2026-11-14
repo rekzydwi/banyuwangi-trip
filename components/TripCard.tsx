@@ -44,7 +44,7 @@ export function TripCard({ trip }: TripCardProps) {
   return (
     <Link
       href={`/trips/${encodeURIComponent(trip.slug)}`}
-      className="card-hover group flex flex-col bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-lg transition-all duration-300 hover:-translate-y-0.5"
+      className="card-hover group flex flex-col bg-white rounded-2xl border border-[#E2EAF0] overflow-hidden shadow-2xs hover:shadow-lg hover:border-[#3B9ECF]/60 transition-all duration-300 hover:-translate-y-0.5"
     >
       {/* Aspect Ratio 4:3 Image Container with Overlays */}
       <div className="relative aspect-[4/3] w-full overflow-hidden bg-slate-100">
@@ -64,15 +64,15 @@ export function TripCard({ trip }: TripCardProps) {
         {/* Top Badges */}
         <div className="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between pointer-events-none">
           {/* Category Badge */}
-          <span className="text-[10px] sm:text-xs font-bold px-2.5 py-1 rounded-lg bg-white/95 text-slate-800 shadow-xs backdrop-blur-md flex items-center gap-1">
+          <span className="text-[10px] sm:text-xs font-bold px-2.5 py-1 rounded-lg bg-white/95 text-[#1B3A4B] shadow-xs backdrop-blur-md flex items-center gap-1">
             {trip.category}
           </span>
 
           {/* Duration Badge */}
-          <span className="text-[10px] sm:text-xs font-semibold px-2.5 py-1 rounded-lg bg-slate-900/75 text-white shadow-xs backdrop-blur-md flex items-center gap-1">
+          <span className="text-[10px] sm:text-xs font-semibold px-2.5 py-1 rounded-lg bg-[#1B3A4B]/80 text-white shadow-xs backdrop-blur-md flex items-center gap-1">
             <svg
               xmlns="http://www.w3.org/2000/svg"
-              className="w-3 h-3 text-sky-300 shrink-0"
+              className="w-3 h-3 text-[#3B9ECF] shrink-0"
               fill="none"
               viewBox="0 0 24 24"
               stroke="currentColor"
@@ -102,7 +102,7 @@ export function TripCard({ trip }: TripCardProps) {
           )}
 
           {/* Price Badge */}
-          <span className="text-[11px] sm:text-xs font-bold px-2.5 py-1 rounded-lg bg-primary-600 text-white shadow-sm flex items-baseline">
+          <span className="text-[11px] sm:text-xs font-bold px-2.5 py-1 rounded-lg bg-[#3B9ECF] text-white shadow-sm flex items-baseline">
             {formattedPrice}
             <span className="opacity-80 ml-0.5 font-normal text-[10px]">
               /{trip.pricingType === "PER_GROUP" ? "grup" : "org"}
@@ -115,15 +115,15 @@ export function TripCard({ trip }: TripCardProps) {
       <div className="p-3.5 sm:p-4 flex-1 flex flex-col justify-between">
         <div>
           {/* Title */}
-          <h3 className="text-sm sm:text-base font-bold text-slate-900 line-clamp-2 group-hover:text-primary-600 transition-colors leading-snug mb-1">
+          <h3 className="text-sm sm:text-base font-bold text-[#1B3A4B] line-clamp-2 group-hover:text-[#3B9ECF] transition-colors leading-snug mb-1">
             {trip.title}
           </h3>
 
           {/* Meeting Point / Location */}
-          <div className="flex items-center text-xs text-slate-500 font-medium mb-2.5">
+          <div className="flex items-center text-xs text-[#8299A5] font-medium mb-2.5">
             <svg
               xmlns="http://www.w3.org/2000/svg"
-              className="w-3.5 h-3.5 mr-1 text-primary-500 shrink-0"
+              className="w-3.5 h-3.5 mr-1 text-[#3B9ECF] shrink-0"
               fill="none"
               viewBox="0 0 24 24"
               stroke="currentColor"
@@ -145,22 +145,22 @@ export function TripCard({ trip }: TripCardProps) {
               {trip.highlights.slice(0, 2).map((item, idx) => (
                 <span
                   key={idx}
-                  className="inline-flex items-center text-[10px] sm:text-[11px] font-medium text-slate-600 bg-slate-50 border border-slate-200/80 rounded-md px-2 py-0.5"
+                  className="inline-flex items-center text-[10px] sm:text-[11px] font-medium text-[#274454] bg-[#F3F8FA] border border-[#E2EAF0] rounded-md px-2 py-0.5"
                 >
-                  <span className="text-primary-500 mr-1 font-bold">✓</span>
+                  <span className="text-[#3B9ECF] mr-1 font-bold">✓</span>
                   <span className="truncate max-w-[130px] sm:max-w-[160px]">{item}</span>
                 </span>
               ))}
             </div>
           ) : trip.tagline ? (
-            <p className="text-xs text-slate-500 line-clamp-2 leading-relaxed mb-3">
+            <p className="text-xs text-[#8299A5] line-clamp-2 leading-relaxed mb-3">
               {trip.tagline}
             </p>
           ) : null}
         </div>
 
         {/* Footer: Rating Stars + Detail CTA */}
-        <div className="flex items-center justify-between pt-2.5 border-t border-slate-100 mt-auto">
+        <div className="flex items-center justify-between pt-2.5 border-t border-[#E2EAF0] mt-auto">
           {/* Rating: Only display stars and score if reviews exist in database */}
           {trip.reviewCount > 0 ? (
             <div className="flex items-center gap-1">
@@ -178,21 +178,21 @@ export function TripCard({ trip }: TripCardProps) {
                   </svg>
                 ))}
               </div>
-              <span className="font-bold text-slate-900 ml-0.5 text-xs">
+              <span className="font-bold text-[#1B3A4B] ml-0.5 text-xs">
                 {trip.rating.toFixed(1)}
               </span>
-              <span className="text-slate-400 font-normal text-[11px] hidden sm:inline">
+              <span className="text-[#8299A5] font-normal text-[11px] hidden sm:inline">
                 ({trip.reviewCount})
               </span>
             </div>
           ) : (
-            <span className="text-[11px] font-medium text-slate-500 bg-slate-50 px-2 py-0.5 rounded-md border border-slate-200/60">
+            <span className="text-[11px] font-medium text-[#8299A5] bg-[#F3F8FA] px-2 py-0.5 rounded-md border border-[#E2EAF0]">
               Paket Terbaru
             </span>
           )}
 
           {/* CTA Action Pill */}
-          <span className="inline-flex items-center text-xs font-bold text-primary-600 bg-primary-50 px-3 py-1.5 rounded-lg group-hover:bg-primary-600 group-hover:text-white transition-colors">
+          <span className="inline-flex items-center text-xs font-bold text-[#3B9ECF] bg-[#F3F8FA] border border-[#E2EAF0] px-3 py-1.5 rounded-lg group-hover:bg-[#3B9ECF] group-hover:text-white group-hover:border-[#3B9ECF] transition-colors">
             <span>Detail Trip</span>
           </span>
         </div>

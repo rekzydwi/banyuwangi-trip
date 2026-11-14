@@ -178,7 +178,7 @@ export default async function ArticleDetailPage({ params }: PageProps) {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-800">
+    <div className="min-h-screen flex flex-col bg-[#F3F8FA] text-[#1B3A4B]">
       {/* Bilah Progres Membaca di bagian atas */}
       <ReadingProgressBar />
 
@@ -202,25 +202,24 @@ export default async function ArticleDetailPage({ params }: PageProps) {
       <Navbar />
 
       {/* ─── 1. HEADER BANNER / HERO DETAIL ARTIKEL ─── */}
-      <section className="bg-[#0a1626] py-12 sm:py-16 text-white border-b border-white/10 relative overflow-hidden">
-        {/* Subtle glow ambient */}
-        <div className="absolute top-0 right-1/4 w-96 h-96 bg-sky-500/10 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute bottom-0 left-10 w-80 h-80 bg-teal-500/10 rounded-full blur-3xl pointer-events-none" />
+      <section className="bg-gradient-to-b from-[#F3F8FA] via-white to-[#F3F8FA] py-12 sm:py-16 text-[#1B3A4B] border-b border-[#E2EAF0] relative overflow-hidden">
+        {/* Subtle texture */}
+        <div className="absolute inset-0 bg-[radial-gradient(#3B9ECF_1px,transparent_1px)] [background-size:24px_24px] opacity-10 pointer-events-none" />
 
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           {/* Breadcrumb navigasi */}
-          <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs text-slate-400 mb-4 flex-wrap">
-            <Link href="/" className="hover:text-white transition">
+          <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs text-[#8299A5] mb-4 flex-wrap">
+            <Link href="/" className="hover:text-[#3B9ECF] transition">
               Home
             </Link>
-            <span className="text-slate-600">&gt;</span>
-            <Link href="/artikel" className="hover:text-white transition">
+            <span className="text-[#8299A5]">&gt;</span>
+            <Link href="/artikel" className="hover:text-[#3B9ECF] transition">
               Artikel
             </Link>
-            <span className="text-slate-600">&gt;</span>
+            <span className="text-[#8299A5]">&gt;</span>
             <Link
               href={`/artikel?category=${encodeURIComponent(article.category)}`}
-              className="text-sky-400 hover:text-sky-300 transition truncate max-w-[180px]"
+              className="text-[#3B9ECF] hover:text-[#274454] font-medium transition truncate max-w-[180px]"
             >
               {article.category}
             </Link>
@@ -228,19 +227,19 @@ export default async function ArticleDetailPage({ params }: PageProps) {
 
           {/* Kategori, Estimasi Waktu Baca, & Views */}
           <div className="flex items-center gap-2 mb-3.5 flex-wrap">
-            <span className="inline-block text-[11px] font-bold uppercase tracking-wider text-sky-300 bg-sky-500/20 px-3 py-1 rounded-md border border-sky-400/30">
+            <span className="inline-block text-[11px] font-bold uppercase tracking-wider text-[#3B9ECF] bg-white px-3 py-1 rounded-md border border-[#E2EAF0] shadow-2xs">
               {article.category}
             </span>
-            <span className="text-xs text-slate-400 font-medium">
+            <span className="text-xs text-[#8299A5] font-medium">
               • {article.readTime}
             </span>
             {article.views > 0 && (
-              <span className="text-xs text-slate-400 font-medium flex items-center gap-1">
+              <span className="text-xs text-[#8299A5] font-medium flex items-center gap-1">
                 • <span>👁️</span> <span>{article.views} pembaca</span>
               </span>
             )}
             {article.featured && (
-              <span className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-300 bg-amber-500/20 px-2.5 py-1 rounded-md border border-amber-400/30">
+              <span className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-700 bg-amber-50 px-2.5 py-1 rounded-md border border-amber-200">
                 <span>★</span>
                 <span>Pilihan Editor</span>
               </span>
@@ -248,28 +247,28 @@ export default async function ArticleDetailPage({ params }: PageProps) {
           </div>
 
           {/* Judul Artikel H1 */}
-          <h1 className="text-2xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-tight text-white mb-6">
+          <h1 className="text-2xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-tight text-[#1B3A4B] mb-6">
             {article.title}
           </h1>
 
           {/* Penulis & Tanggal Publikasi */}
-          <div className="flex items-center gap-3.5 text-xs text-slate-300 pt-2 border-t border-white/10">
+          <div className="flex items-center gap-3.5 text-xs text-[#274454] pt-3 border-t border-[#E2EAF0]">
             {article.authorImage ? (
               <img
                 src={article.authorImage}
                 alt={article.authorName}
-                className="w-10 h-10 rounded-full object-cover border border-white/20 shrink-0"
+                className="w-10 h-10 rounded-full object-cover border border-[#E2EAF0] shrink-0"
               />
             ) : (
-              <div className="w-10 h-10 rounded-full bg-gradient-to-br from-sky-500 to-primary-600 text-white font-bold flex items-center justify-center text-xs shrink-0 shadow-sm">
+              <div className="w-10 h-10 rounded-full bg-[#3B9ECF] text-white font-bold flex items-center justify-center text-xs shrink-0 shadow-xs">
                 {authorInitials}
               </div>
             )}
             <div>
-              <p className="font-semibold text-white leading-snug">
+              <p className="font-semibold text-[#1B3A4B] leading-snug">
                 {article.authorName}
               </p>
-              <p className="text-[11px] text-slate-400">
+              <p className="text-[11px] text-[#8299A5]">
                 {article.authorRole ? `${article.authorRole} • ` : ""}
                 {article.date}
               </p>
@@ -289,8 +288,8 @@ export default async function ArticleDetailPage({ params }: PageProps) {
 
         {/* Excerpt / Ringkasan Artikel */}
         {article.excerpt && (
-          <div className="my-6 pl-4 sm:pl-5 border-l-4 border-sky-500 py-3 italic bg-sky-50/60 rounded-r-2xl border border-y-sky-100/60 border-r-sky-100/60">
-            <p className="text-base sm:text-lg font-medium text-slate-900 leading-relaxed">
+          <div className="my-6 pl-4 sm:pl-5 border-l-4 border-[#3B9ECF] py-3 italic bg-white rounded-r-2xl border border-y-[#E2EAF0] border-r-[#E2EAF0] shadow-2xs">
+            <p className="text-base sm:text-lg font-medium text-[#1B3A4B] leading-relaxed">
               {article.excerpt}
             </p>
           </div>
@@ -304,8 +303,8 @@ export default async function ArticleDetailPage({ params }: PageProps) {
 
         {/* Tags Topik Artikel (Interaktif menuju Katalog dengan Filter Tag) */}
         {article.tags && article.tags.length > 0 && (
-          <div className="mt-10 pt-6 border-t border-slate-200/80">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-500 block mb-3">
+          <div className="mt-10 pt-6 border-t border-[#E2EAF0]">
+            <span className="text-xs font-bold uppercase tracking-wider text-[#8299A5] block mb-3">
               Topik Terkait:
             </span>
             <div className="flex flex-wrap gap-2">
@@ -313,7 +312,7 @@ export default async function ArticleDetailPage({ params }: PageProps) {
                 <Link
                   key={idx}
                   href={`/artikel?tag=${encodeURIComponent(tag)}`}
-                  className="inline-block text-xs font-medium text-slate-700 bg-slate-100 hover:bg-sky-50 hover:text-sky-700 hover:border-sky-300 px-3 py-1 rounded-lg border border-slate-200 transition active:scale-95 cursor-pointer"
+                  className="inline-block text-xs font-medium text-[#274454] bg-white hover:bg-[#F3F8FA] hover:text-[#3B9ECF] hover:border-[#3B9ECF] px-3 py-1 rounded-lg border border-[#E2EAF0] transition active:scale-95 cursor-pointer shadow-2xs"
                   title={`Lihat artikel bertag #${tag}`}
                 >
                   #{tag}
@@ -330,16 +329,16 @@ export default async function ArticleDetailPage({ params }: PageProps) {
         <ArticlePrevNext prev={prevNext.prev} next={prevNext.next} />
 
         {/* Navigasi Kembali & CTA Paket Wisata */}
-        <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-slate-200/60">
+        <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-[#E2EAF0]">
           <Link
             href="/artikel"
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 text-xs sm:text-sm font-bold text-sky-600 hover:text-sky-700 transition px-4 py-2.5 rounded-xl hover:bg-sky-50 border border-transparent hover:border-sky-200"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 text-xs sm:text-sm font-bold text-[#3B9ECF] hover:text-[#1B3A4B] transition px-4 py-2.5 rounded-xl hover:bg-white border border-transparent hover:border-[#E2EAF0]"
           >
             <span>Kembali ke Katalog Artikel</span>
           </Link>
           <Link
             href="/packages"
-            className="w-full sm:w-auto inline-flex items-center justify-center px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold transition shadow-sm active:scale-98"
+            className="w-full sm:w-auto inline-flex items-center justify-center px-5 py-2.5 rounded-xl bg-[#3B9ECF] hover:bg-[#2b84b2] text-white text-xs sm:text-sm font-semibold transition shadow-xs active:scale-98"
           >
             Jelajahi Paket Wisata Banyuwangi
           </Link>

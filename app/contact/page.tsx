@@ -11,16 +11,20 @@ export const metadata: Metadata = {
 
 export default function ContactPage() {
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-800">
+    <div className="min-h-screen flex flex-col bg-[#F3F8FA] text-[#1B3A4B]">
       <Navbar />
 
-      {/* ─── Hero Banner (Reference Page 7) ─── */}
-      <section className="bg-[#0a1626] py-14 sm:py-20 text-center text-white border-b border-white/10">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-          <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight mb-3">
+      {/* ─── Hero Banner ─── */}
+      <section className="bg-gradient-to-b from-[#F3F8FA] via-white to-[#F3F8FA] py-14 sm:py-20 text-center text-[#1B3A4B] border-b border-[#E2EAF0] relative overflow-hidden">
+        <div className="absolute inset-0 bg-[radial-gradient(#3B9ECF_1px,transparent_1px)] [background-size:24px_24px] opacity-10 pointer-events-none" />
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+          <span className="text-xs font-bold uppercase tracking-widest text-[#3B9ECF] block mb-2">
+            — HUBUNGI KAMI —
+          </span>
+          <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-[#1B3A4B] mb-3">
             Contact Us
           </h1>
-          <p className="text-xs sm:text-sm md:text-base text-slate-300 max-w-xl mx-auto leading-relaxed">
+          <p className="text-xs sm:text-sm md:text-base text-[#8299A5] max-w-xl mx-auto leading-relaxed">
             Ada pertanyaan atau ingin merencanakan perjalanan ke Banyuwangi? Tim kami siap membantu.
           </p>
         </div>
@@ -36,55 +40,54 @@ export default function ContactPage() {
 
           {/* Kolom Kanan: Informasi Kantor, Kontak, dan Peta (lg:col-span-6) */}
           <div className="lg:col-span-6 space-y-6">
-            <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-xs space-y-5">
+            <div className="bg-white rounded-3xl p-6 sm:p-8 border border-[#E2EAF0] shadow-2xs space-y-5">
               {/* Alamat Kantor */}
               <div className="flex items-start gap-3.5">
-                <div className="w-9 h-9 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center shrink-0 text-lg mt-0.5 border border-sky-100">
+                <div className="w-9 h-9 rounded-xl bg-[#F3F8FA] text-[#3B9ECF] flex items-center justify-center shrink-0 text-base mt-0.5 border border-[#E2EAF0]">
                   📍
                 </div>
                 <div>
-                  <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider mb-1">
+                  <h3 className="text-xs font-bold text-[#1B3A4B] uppercase tracking-wider mb-1">
                     Alamat Kantor
                   </h3>
-                  <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+                  <p className="text-xs sm:text-sm text-[#274454] leading-relaxed">
                     Perum Gedong Blk. D No.4, Kertosari, Kec. Banyuwangi, Kabupaten Banyuwangi, Jawa Timur 68416
                   </p>
                 </div>
               </div>
 
               {/* WhatsApp */}
-              <div className="flex items-start gap-3.5 pt-3 border-t border-slate-100">
-                <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 text-lg mt-0.5 border border-emerald-100">
+              <div className="flex items-start gap-3.5 pt-3 border-t border-[#E2EAF0]">
+                <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 text-base mt-0.5 border border-emerald-100">
                   💬
                 </div>
                 <div>
-                  <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider mb-1">
+                  <h3 className="text-xs font-bold text-[#1B3A4B] uppercase tracking-wider mb-1">
                     WhatsApp Reservasi
                   </h3>
                   <a
                     href={`https://wa.me/${process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "6281234567890"}?text=Halo%20Admin%20Banyuwangi%20Trip`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-xs sm:text-sm text-emerald-700 hover:text-emerald-800 font-semibold inline-flex items-center gap-1"
+                    className="text-xs sm:text-sm text-[#3B9ECF] hover:text-[#274454] font-semibold inline-flex items-center gap-1.5 transition"
                   >
                     <span>Hubungi Admin Reservasi via WhatsApp</span>
-                    <span>↗</span>
                   </a>
                 </div>
               </div>
 
               {/* Email */}
-              <div className="flex items-start gap-3.5 pt-3 border-t border-slate-100">
-                <div className="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0 text-lg mt-0.5 border border-amber-100">
+              <div className="flex items-start gap-3.5 pt-3 border-t border-[#E2EAF0]">
+                <div className="w-9 h-9 rounded-xl bg-[#F3F8FA] text-[#3B9ECF] flex items-center justify-center shrink-0 text-base mt-0.5 border border-[#E2EAF0]">
                   ✉️
                 </div>
                 <div>
-                  <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider mb-1">
+                  <h3 className="text-xs font-bold text-[#1B3A4B] uppercase tracking-wider mb-1">
                     Email
                   </h3>
                   <a
                     href="mailto:info@tripbanyuwangi.com"
-                    className="text-xs sm:text-sm text-slate-600 hover:text-sky-600 font-medium"
+                    className="text-xs sm:text-sm text-[#274454] hover:text-[#3B9ECF] font-medium transition"
                   >
                     info@tripbanyuwangi.com
                   </a>
@@ -92,8 +95,8 @@ export default function ContactPage() {
               </div>
 
               {/* Ikuti Kami */}
-              <div className="pt-3 border-t border-slate-100">
-                <h3 className="text-xs font-bold text-slate-900 uppercase tracking-wider mb-2">
+              <div className="pt-3 border-t border-[#E2EAF0]">
+                <h3 className="text-xs font-bold text-[#1B3A4B] uppercase tracking-wider mb-2">
                   Ikuti Kami
                 </h3>
                 <div className="flex items-center gap-3">
@@ -101,7 +104,7 @@ export default function ContactPage() {
                     href="https://instagram.com"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 hover:bg-sky-50 hover:text-sky-600 flex items-center justify-center transition"
+                    className="w-8 h-8 rounded-lg bg-[#F3F8FA] text-[#274454] hover:bg-[#3B9ECF] hover:text-white border border-[#E2EAF0] flex items-center justify-center transition"
                     aria-label="Instagram"
                   >
                     <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
@@ -112,7 +115,7 @@ export default function ContactPage() {
                     href="https://tiktok.com"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 hover:bg-sky-50 hover:text-sky-600 flex items-center justify-center transition"
+                    className="w-8 h-8 rounded-lg bg-[#F3F8FA] text-[#274454] hover:bg-[#3B9ECF] hover:text-white border border-[#E2EAF0] flex items-center justify-center transition"
                     aria-label="TikTok"
                   >
                     <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
@@ -124,17 +127,16 @@ export default function ContactPage() {
             </div>
 
             {/* Embedded Map Section */}
-            <div className="bg-white rounded-3xl p-4 sm:p-5 border border-slate-200/80 shadow-xs space-y-3">
-              <div className="flex items-center justify-between text-xs font-semibold text-slate-700">
+            <div className="bg-white rounded-3xl p-4 sm:p-5 border border-[#E2EAF0] shadow-2xs space-y-3">
+              <div className="flex items-center justify-between text-xs font-semibold text-[#1B3A4B]">
                 <span>Peta Lokasi Kantor</span>
                 <a
                   href="https://maps.google.com/?q=-8.2192,114.3692"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-sky-600 hover:text-sky-700 inline-flex items-center gap-1"
+                  className="text-[#3B9ECF] hover:text-[#274454] font-semibold inline-flex items-center gap-1 transition"
                 >
                   <span>Open in Maps</span>
-                  <span>↗</span>
                 </a>
               </div>
               <div className="relative aspect-[16/9] w-full rounded-2xl overflow-hidden bg-slate-100 border border-slate-200">

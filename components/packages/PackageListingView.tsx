@@ -3,7 +3,7 @@ import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { TripCard, type TripCardData } from "@/components/TripCard";
 
-// ─── WhatsApp Icon ────────────────────────────────────────────────────────────
+// ─── WhatsApp Icon ──────────────────────────────────────────────────────────
 function WhatsAppIcon({ className = "w-4 h-4 shrink-0" }: { className?: string }) {
   return (
     <svg className={className} fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -36,51 +36,52 @@ export function PackageListingView({
   emptyStateDesc = "Paket wisata untuk kategori ini sedang disiapkan oleh tim Trip Banyuwangi. Silakan periksa kategori lain atau hubungi admin via WhatsApp untuk pesanan kustom.",
 }: PackageListingViewProps) {
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-800">
+    <div className="min-h-screen flex flex-col bg-[#F3F8FA] text-[#1B3A4B]">
       <Navbar />
 
-      {/* ─── Hero Banner with Breadcrumbs (Reference Page 3) ─── */}
-      <section className="bg-[#0a1626] py-14 sm:py-20 text-center text-white border-b border-white/10">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-          <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight mb-3">
+      {/* ─── Hero Banner with Breadcrumbs ─── */}
+      <section className="bg-gradient-to-b from-[#F3F8FA] via-white to-[#F3F8FA] py-14 sm:py-20 text-center text-[#1B3A4B] border-b border-[#E2EAF0] relative overflow-hidden">
+        <div className="absolute inset-0 bg-[radial-gradient(#3B9ECF_1px,transparent_1px)] [background-size:24px_24px] opacity-10 pointer-events-none" />
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+          <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-[#1B3A4B] mb-3">
             {pageTitle}
           </h1>
-          <nav aria-label="Breadcrumb" className="text-xs sm:text-sm text-slate-400">
-            <Link href="/" className="hover:text-white transition">
+          <nav aria-label="Breadcrumb" className="text-xs sm:text-sm text-[#8299A5]">
+            <Link href="/" className="hover:text-[#3B9ECF] transition">
               Beranda
             </Link>{" "}
             &gt;{" "}
-            <Link href="/packages" className="hover:text-white transition">
+            <Link href="/packages" className="hover:text-[#3B9ECF] transition">
               Paket Wisata
             </Link>{" "}
             {breadcrumbLabel !== "Semua Paket" && (
               <>
-                &gt; <span className="text-emerald-400 font-semibold">{breadcrumbLabel}</span>
+                &gt; <span className="text-[#3B9ECF] font-semibold">{breadcrumbLabel}</span>
               </>
             )}
           </nav>
         </div>
       </section>
 
-      {/* ─── Sub-Banner / Category Highlight Card (Reference Page 3) ─── */}
+      {/* ─── Sub-Banner / Category Highlight Card ─── */}
       <section className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 -mt-6 sm:-mt-8 w-full z-10 relative">
-        <div className="rounded-2xl sm:rounded-3xl bg-[#0d223a] text-white p-6 sm:p-10 text-center shadow-xl border border-white/10">
+        <div className="rounded-2xl sm:rounded-3xl bg-gradient-to-br from-[#1B3A4B] via-[#204052] to-[#274454] text-white p-6 sm:p-10 text-center shadow-xl border border-[#274454]">
           <h2 className="text-xl sm:text-3xl font-extrabold tracking-wide uppercase mb-2">
             {categoryCardTitle}
           </h2>
-          <p className="text-xs sm:text-sm text-slate-300 max-w-2xl mx-auto leading-relaxed">
+          <p className="text-xs sm:text-sm text-[#E2EAF0] max-w-2xl mx-auto leading-relaxed font-light">
             {categoryCardDesc}
           </p>
         </div>
       </section>
 
-      {/* ─── Package Grid Section (Reference Page 4) ─── */}
+      {/* ─── Package Grid Section ─── */}
       <main className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-16 w-full flex-1">
         <div className="text-center max-w-2xl mx-auto mb-10 sm:mb-12">
-          <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight mb-1.5">
+          <h2 className="text-2xl sm:text-3xl font-extrabold text-[#1B3A4B] tracking-tight mb-1.5">
             {sectionHeading}
           </h2>
-          <p className="text-xs sm:text-sm text-slate-500 leading-relaxed">
+          <p className="text-xs sm:text-sm text-[#8299A5] leading-relaxed">
             {sectionSubheading}
           </p>
         </div>
@@ -92,28 +93,28 @@ export function PackageListingView({
             ))}
           </div>
         ) : (
-          <div className="p-8 sm:p-14 text-center bg-white rounded-2xl border border-slate-200/80 max-w-xl mx-auto shadow-xs">
-            <div className="w-14 h-14 rounded-full bg-sky-50 text-sky-500 mx-auto flex items-center justify-center mb-4 text-2xl">
+          <div className="p-8 sm:p-14 text-center bg-white rounded-2xl border border-[#E2EAF0] max-w-xl mx-auto shadow-2xs">
+            <div className="w-14 h-14 rounded-full bg-[#F3F8FA] text-[#3B9ECF] mx-auto flex items-center justify-center mb-4 text-2xl border border-[#E2EAF0]">
               🏖️
             </div>
-            <h3 className="text-base sm:text-lg font-bold text-slate-900 mb-1.5">
+            <h3 className="text-base sm:text-lg font-bold text-[#1B3A4B] mb-1.5">
               {emptyStateTitle}
             </h3>
-            <p className="text-xs sm:text-sm text-slate-500 leading-relaxed mb-6">
+            <p className="text-xs sm:text-sm text-[#8299A5] leading-relaxed mb-6">
               {emptyStateDesc}
             </p>
             <div className="flex flex-wrap items-center justify-center gap-3">
               <Link
                 href="/packages"
-                className="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition"
+                className="px-4 py-2.5 rounded-xl bg-[#1B3A4B] hover:bg-[#274454] text-white text-xs font-semibold transition"
               >
                 Lihat Semua Paket
               </Link>
               <a
-                href="https://wa.me/6281234567890?text=Halo%20Trip%20Banyuwangi,%20saya%20ingin%20konsultasi%20paket%20wisata"
+                href={`https://wa.me/${process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "6281234567890"}?text=Halo%20Trip%20Banyuwangi,%20saya%20ingin%20konsultasi%20paket%20wisata`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-white text-xs font-bold transition shadow-xs"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#3B9ECF] hover:bg-[#2b84b2] text-white text-xs font-bold transition shadow-xs"
               >
                 <WhatsAppIcon className="w-4 h-4 text-white" />
                 <span>Konsultasi WhatsApp</span>
@@ -123,13 +124,13 @@ export function PackageListingView({
         )}
       </main>
 
-      {/* ─── Call to Action Section (Reference Page 4) ─── */}
+      {/* ─── Call to Action Section ─── */}
       <section className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pb-14 sm:pb-20 w-full">
-        <div className="relative rounded-3xl overflow-hidden bg-gradient-to-r from-emerald-950 via-slate-900 to-teal-950 p-8 sm:p-14 text-center text-white shadow-xl border border-white/10">
+        <div className="relative rounded-3xl overflow-hidden bg-gradient-to-br from-[#1B3A4B] via-[#204052] to-[#274454] p-8 sm:p-14 text-center text-white shadow-xl border border-[#274454]">
           <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight mb-3">
             Mulai Petualangan Anda di Banyuwangi
           </h2>
-          <p className="text-xs sm:text-sm md:text-base text-slate-200 max-w-xl mx-auto leading-relaxed mb-8">
+          <p className="text-xs sm:text-sm md:text-base text-[#E2EAF0] max-w-xl mx-auto leading-relaxed mb-8 font-light">
             Hubungi tim lokal kami untuk mendapatkan penawaran terbaik dan rekomendasi itinerary sesuai keinginan Anda.
           </p>
 
@@ -138,14 +139,14 @@ export function PackageListingView({
               href={`https://wa.me/${process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "6281234567890"}?text=Halo%20Admin%20Banyuwangi%20Trip,%20saya%20ingin%20konsultasi%20paket%20wisata`}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm shadow-md transition-all hover:scale-102"
+              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#3B9ECF] hover:bg-[#2b84b2] text-white font-bold text-xs sm:text-sm shadow-md transition-all hover:scale-102"
             >
               <WhatsAppIcon className="w-4 h-4 text-white" />
               <span>WhatsApp Resmi</span>
             </a>
             <Link
               href="/contact"
-              className="inline-flex items-center px-6 py-2.5 rounded-full bg-white/10 hover:bg-white/20 text-white border border-white/30 font-semibold text-xs sm:text-sm transition-all hover:scale-102"
+              className="inline-flex items-center px-6 py-2.5 rounded-full bg-white/10 hover:bg-white/20 text-white border border-white/30 font-semibold text-xs sm:text-sm transition-all hover:scale-102 backdrop-blur-xs"
             >
               Hubungi Kami
             </Link>
@@ -157,4 +158,3 @@ export function PackageListingView({
     </div>
   );
 }
-

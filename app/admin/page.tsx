@@ -641,7 +641,7 @@ function AdminDashboardSkeleton() {
   return (
     <div className="min-h-screen bg-slate-50 text-slate-800 flex flex-col md:flex-row animate-pulse">
       {/* Sidebar Skeleton */}
-      <aside className="w-full md:w-64 bg-[#0a1626] shrink-0 p-5 hidden md:block space-y-4">
+      <aside className="w-full md:w-64 bg-[#1B3A4B] shrink-0 p-5 hidden md:block space-y-4">
         <div className="flex items-center gap-2.5 pb-4 border-b border-white/10">
           <div className="w-9 h-9 rounded-xl bg-white/10" />
           <div className="space-y-1.5 flex-1">
