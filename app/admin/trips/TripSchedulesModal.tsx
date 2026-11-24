@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 
 export interface SchedulePackageTierItem {
   id: string;
@@ -229,6 +229,64 @@ export function TripSchedulesModal({
     }
   }, [isOpen, tripId, fetchSchedulesAndTiers]);
 
+  // Analisis hubungan antara tanggal keberangkatan dan cutoff reservasi
+  const cutoffAnalysis = useMemo(() => {
+    if (!formData.departureDate || !formData.bookingCutoffAt) return null;
+
+    const depDate = new Date(formData.departureDate);
+    const cutDate = new Date(formData.bookingCutoffAt);
+    const now = new Date();
+
+    if (isNaN(depDate.getTime()) || isNaN(cutDate.getTime())) return null;
+
+    if (cutDate.getTime() >= depDate.getTime()) {
+      return {
+        level: "error" as const,
+        message:
+          "Batas akhir reservasi (cutoff) tidak boleh sama dengan atau melewati waktu keberangkatan.",
+        showSuggestOption: true,
+      };
+    }
+
+    if (cutDate.getTime() < now.getTime()) {
+      return {
+        level: "warning" as const,
+        message:
+          "Cutoff reservasi sudah terlewati. Jika jadwal disimpan dengan konfigurasi ini, pemesanan baru dapat dikategorikan sebagai last-minute.",
+        showSuggestOption: true,
+      };
+    }
+
+    return null;
+  }, [formData.departureDate, formData.bookingCutoffAt]);
+
+  // Memberikan opsi kepada admin untuk menyesuaikan cutoff secara cerdas saat departureDate berubah
+  function handleSuggestCutoff() {
+    if (!formData.departureDate) return;
+    const depDate = new Date(formData.departureDate);
+    if (isNaN(depDate.getTime())) return;
+
+    // Default saran: awal hari keberangkatan (00:00), atau 6 jam sebelum keberangkatan jika waktu trip dini hari/pagi
+    const suggested = new Date(depDate.getTime());
+    suggested.setHours(0, 0, 0, 0);
+    if (depDate.getTime() <= suggested.getTime() + 6 * 60 * 60 * 1000) {
+      suggested.setTime(depDate.getTime() - 6 * 60 * 60 * 1000);
+    }
+
+    // Pastikan cutoff saran tidak berada di masa lalu jika waktu keberangkatan di masa depan
+    const now = new Date();
+    if (suggested.getTime() < now.getTime() && depDate.getTime() > now.getTime()) {
+      suggested.setTime(
+        now.getTime() + Math.floor((depDate.getTime() - now.getTime()) / 2)
+      );
+    }
+
+    setFormData((prev) => ({
+      ...prev,
+      bookingCutoffAt: toInputDateTime(suggested.toISOString()),
+    }));
+  }
+
   // Handle Add New Schedule
   function handleAddNew() {
     setEditingSchedule(null);
@@ -320,18 +378,33 @@ export function TripSchedulesModal({
         );
       }
 
+      const trimmedReturnDate = formData.returnDate.trim();
+      if (trimmedReturnDate) {
+        const retDate = new Date(trimmedReturnDate);
+        if (retDate < depDate) {
+          throw new Error(
+            "Waktu kepulangan harus setelah atau sama dengan waktu keberangkatan."
+          );
+        }
+      }
+
+      const trimmedNotes = formData.notes.trim();
+
       const payload = {
         departureDate: depDate.toISOString(),
-        returnDate: formData.returnDate ? new Date(formData.returnDate).toISOString() : null,
+        returnDate: trimmedReturnDate ? new Date(trimmedReturnDate).toISOString() : null,
         maxQuota: parseInt(formData.maxQuota, 10) || 1,
         bookingCutoffAt: cutoffDate.toISOString(),
         allowLastMinute: formData.allowLastMinute,
         requiresApprovalIfLastMinute: formData.requiresApprovalIfLastMinute,
         status: formData.status,
-        notes: formData.notes.trim() || null,
+        notes: trimmedNotes ? trimmedNotes : null,
         packages: formData.packages.map((p) => ({
           packageTierId: p.packageTierId,
-          priceOverride: p.priceOverride.trim() ? parseFloat(p.priceOverride) : undefined,
+          priceOverride:
+            p.priceOverride.trim() && !isNaN(parseFloat(p.priceOverride))
+              ? parseFloat(p.priceOverride)
+              : undefined,
           isAvailable: p.isAvailable,
         })),
       };
@@ -958,6 +1031,36 @@ export function TripSchedulesModal({
                   <p className="text-[10px] text-slate-400 mt-1">Harus sebelum keberangkatan</p>
                 </div>
               </div>
+
+              {/* Alert Peringatan / Error Cutoff & Departure Validation */}
+              {cutoffAnalysis && (
+                <div
+                  className={`p-3.5 rounded-xl border text-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 ${
+                    cutoffAnalysis.level === "error"
+                      ? "bg-red-50 border-red-200 text-red-800"
+                      : "bg-amber-50 border-amber-300 text-amber-900"
+                  }`}
+                >
+                  <div className="flex items-start gap-2.5">
+                    <span className="text-base leading-none">
+                      {cutoffAnalysis.level === "error" ? "⛔" : "⚠️"}
+                    </span>
+                    <p className="font-medium leading-relaxed">
+                      {cutoffAnalysis.message}
+                    </p>
+                  </div>
+
+                  {cutoffAnalysis.showSuggestOption && (
+                    <button
+                      type="button"
+                      onClick={handleSuggestCutoff}
+                      className="shrink-0 px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 text-xs font-semibold shadow-2xs transition cursor-pointer"
+                    >
+                      💡 Sesuaikan Cutoff Otomatis
+                    </button>
+                  )}
+                </div>
+              )}
 
               {/* 2. Kuota Maksimal & Status Jadwal */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">

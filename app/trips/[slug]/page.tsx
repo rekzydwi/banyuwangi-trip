@@ -454,6 +454,7 @@ export default async function TripDetailPage({ params }: PageProps) {
               meetingPointName={trip.meetingPointName}
               schedules={trip.schedules}
               packageTiers={trip.packageTiers}
+              depositConfig={trip.depositConfig}
             />
           </div>
         </div>

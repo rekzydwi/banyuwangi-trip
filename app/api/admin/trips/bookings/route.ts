@@ -17,7 +17,11 @@ export async function GET(request: NextRequest) {
 
     const where: Prisma.TripBookingWhereInput = {};
 
-    if (status) {
+    if (status === "LATE_SETTLEMENT") {
+      where.paymentStatus = "PARTIALLY_PAID";
+      where.settlementDeadline = { lt: new Date() };
+      where.status = { notIn: ["CANCELLED", "COMPLETED"] };
+    } else if (status) {
       where.status = status as Prisma.EnumTripBookingStatusFilter["equals"];
     }
 
@@ -68,6 +72,13 @@ export async function GET(request: NextRequest) {
               name: true,
               email: true,
               phone: true,
+            },
+          },
+          settlementActivatedBy: {
+            select: {
+              id: true,
+              name: true,
+              email: true,
             },
           },
           items: true,

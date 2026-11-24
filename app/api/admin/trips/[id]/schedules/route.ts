@@ -133,13 +133,23 @@ export async function POST(
       );
     }
 
+    if (parsed.data.returnDate && parsed.data.returnDate < parsed.data.departureDate) {
+      return NextResponse.json(
+        {
+          error:
+            "Waktu kepulangan (returnDate) harus setelah atau sama dengan waktu keberangkatan (departureDate)",
+        },
+        { status: 400 }
+      );
+    }
+
     // Create schedule & schedule packages in a transaction
     const schedule = await prisma.$transaction(async (tx) => {
       const createdSchedule = await tx.tripSchedule.create({
         data: {
           tripId,
           departureDate: parsed.data.departureDate,
-          returnDate: parsed.data.returnDate || null,
+          returnDate: parsed.data.returnDate ?? null,
           maxQuota: parsed.data.maxQuota,
           bookedCount: 0,
           heldCount: 0,
@@ -147,7 +157,7 @@ export async function POST(
           allowLastMinute: parsed.data.allowLastMinute,
           requiresApprovalIfLastMinute: parsed.data.requiresApprovalIfLastMinute,
           status: parsed.data.status,
-          notes: parsed.data.notes || null,
+          notes: parsed.data.notes ? parsed.data.notes.trim() || null : null,
         },
       });
 

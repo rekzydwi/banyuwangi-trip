@@ -2,6 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin, formatAuthError } from "@/lib/auth";
 import { TripCreateSchema } from "@/lib/trip-validators";
+import {
+  parseTripDepositConfig,
+  serializeTripDepositConfig,
+  stripDepositConfigTag,
+  type TripDepositConfig,
+} from "@/lib/trip-service";
 import { Prisma } from "@prisma/client";
 
 export async function GET(request: NextRequest) {
@@ -61,8 +67,18 @@ export async function GET(request: NextRequest) {
       }),
     ]);
 
+    const transformedTrips = trips.map((t) => {
+      const dp = parseTripDepositConfig(t.termsAndConditions);
+      return {
+        ...t,
+        termsAndConditions: stripDepositConfigTag(t.termsAndConditions),
+        depositType: dp.type,
+        depositValue: dp.value,
+      };
+    });
+
     return NextResponse.json({
-      data: trips,
+      data: transformedTrips,
       pagination: {
         page,
         perPage,
@@ -108,20 +124,38 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const { depositType, depositValue, ...tripData } = parsed.data;
+    const dpConfig: TripDepositConfig = {
+      type: depositType,
+      value: depositValue,
+    };
+    const termsWithConfig = serializeTripDepositConfig(
+      tripData.termsAndConditions,
+      dpConfig
+    );
+
     const trip = await prisma.trip.create({
       data: {
-        ...parsed.data,
-        meetingPointLat: parsed.data.meetingPointLat
-          ? new Prisma.Decimal(parsed.data.meetingPointLat)
+        ...tripData,
+        termsAndConditions: termsWithConfig,
+        meetingPointLat: tripData.meetingPointLat
+          ? new Prisma.Decimal(tripData.meetingPointLat)
           : null,
-        meetingPointLng: parsed.data.meetingPointLng
-          ? new Prisma.Decimal(parsed.data.meetingPointLng)
+        meetingPointLng: tripData.meetingPointLng
+          ? new Prisma.Decimal(tripData.meetingPointLng)
           : null,
       },
     });
 
+    const responseData = {
+      ...trip,
+      termsAndConditions: stripDepositConfigTag(trip.termsAndConditions),
+      depositType: dpConfig.type,
+      depositValue: dpConfig.value,
+    };
+
     return NextResponse.json(
-      { message: "Paket trip berhasil dibuat", data: trip },
+      { message: "Paket trip berhasil dibuat", data: responseData },
       { status: 201 }
     );
   } catch (error) {

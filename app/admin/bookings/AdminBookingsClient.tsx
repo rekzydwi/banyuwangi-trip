@@ -42,6 +42,15 @@ interface AdminBookingRecord {
   isDeposit: boolean;
   depositAmount: number | string;
   settlementDueDate: string | null;
+  settlementAllowed?: boolean;
+  settlementActivatedAt?: string | null;
+  settlementActivatedById?: string | null;
+  settlementActivatedBy?: {
+    id: string;
+    name: string;
+    email: string;
+  } | null;
+  settlementDeadline?: string | null;
   customerName: string;
   customerEmail: string;
   customerPhone: string;
@@ -68,6 +77,18 @@ interface AdminBookingRecord {
     phone: string | null;
   } | null;
   items: BookingItemData[];
+  payments?: Array<{
+    id: string;
+    purpose: string;
+    amount: number | string;
+    status: string;
+    paymentMethod: string | null;
+    midtransOrderId: string;
+    vaNumber?: string | null;
+    bank?: string | null;
+    paidAt?: string | null;
+    createdAt: string;
+  }>;
 }
 
 interface PaginationMeta {
@@ -137,6 +158,12 @@ export function AdminBookingsClient() {
   const [rejectionReason, setRejectionReason] = useState("");
   const [showRejectInput, setShowRejectInput] = useState(false);
   const [reviewError, setReviewError] = useState<string | null>(null);
+
+  // Settlement Activation State
+  const [settlementSubmitting, setSettlementSubmitting] = useState(false);
+  const [settlementError, setSettlementError] = useState<string | null>(null);
+  const [showDeadlineInput, setShowDeadlineInput] = useState(false);
+  const [customDeadline, setCustomDeadline] = useState("");
 
   // Debounce Search
   useEffect(() => {
@@ -211,22 +238,32 @@ export function AdminBookingsClient() {
     setReviewError(null);
 
     try {
+      const action = decision === "APPROVE" ? "APPROVED" : "REJECTED";
+      const payload: { action: "APPROVED" | "REJECTED"; rejectionReason?: string } = {
+        action,
+        ...(action === "REJECTED" ? { rejectionReason: rejectionReason.trim() } : {}),
+      };
+
       const res = await fetch(
         `/api/admin/trips/bookings/${selectedBooking.id}/review`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            decision,
-            rejectionReason: decision === "REJECT" ? rejectionReason.trim() : undefined,
-          }),
+          body: JSON.stringify(payload),
         }
       );
 
       const data = await res.json();
 
       if (!res.ok) {
-        throw new Error(data.error || "Gagal memproses review persetujuan.");
+        let errMsg = data.error || "Gagal memproses review persetujuan.";
+        if (data.details && typeof data.details === "object") {
+          const detailMsgs = Object.values(data.details).flat().filter(Boolean);
+          if (detailMsgs.length > 0) {
+            errMsg += `: ${detailMsgs.join(", ")}`;
+          }
+        }
+        throw new Error(errMsg);
       }
 
       setNotification({
@@ -252,12 +289,82 @@ export function AdminBookingsClient() {
     }
   }
 
+  // Handle Settlement Action (Activate / Deactivate)
+  async function handleSettlementAction(action: "ACTIVATE" | "DEACTIVATE") {
+    if (!selectedBooking) return;
+
+    setSettlementSubmitting(true);
+    setSettlementError(null);
+
+    try {
+      const payload: { action: "ACTIVATE" | "DEACTIVATE"; deadline?: string } = {
+        action,
+      };
+
+      if (action === "ACTIVATE") {
+        if (!customDeadline) {
+          throw new Error("Batas waktu pelunasan (deadline) wajib diisi.");
+        }
+        payload.deadline = new Date(customDeadline).toISOString();
+      }
+
+      const res = await fetch(
+        `/api/admin/trips/bookings/${selectedBooking.id}/settlement`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        }
+      );
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        throw new Error(data.error || "Gagal memproses pengaturan pelunasan.");
+      }
+
+      setNotification({
+        type: "success",
+        message: data.message || "Pengaturan pelunasan berhasil diperbarui.",
+      });
+
+      setSelectedBooking((prev) =>
+        prev
+          ? {
+            ...prev,
+            settlementAllowed: action === "ACTIVATE",
+            settlementActivatedAt: action === "ACTIVATE" ? new Date().toISOString() : null,
+            settlementDeadline: action === "ACTIVATE" && payload.deadline ? payload.deadline : null,
+          }
+          : null
+      );
+
+      setShowDeadlineInput(false);
+      setCustomDeadline("");
+      void fetchBookings();
+    } catch (err) {
+      console.error("[handleSettlementAction error]:", err);
+      setSettlementError(
+        err instanceof Error ? err.message : "Terjadi kesalahan saat memproses pelunasan."
+      );
+    } finally {
+      setSettlementSubmitting(false);
+    }
+  }
+
   // Open Detail Modal
   function handleOpenDetail(booking: AdminBookingRecord) {
     setSelectedBooking(booking);
     setShowRejectInput(false);
     setRejectionReason("");
     setReviewError(null);
+    setSettlementError(null);
+    setShowDeadlineInput(Boolean(booking.settlementDeadline));
+    setCustomDeadline(
+      booking.settlementDeadline
+        ? new Date(booking.settlementDeadline).toISOString().slice(0, 16)
+        : ""
+    );
     setIsDetailOpen(true);
   }
 
@@ -271,11 +378,10 @@ export function AdminBookingsClient() {
       {/* ─── Notification Banner ────────────────────────────────────────── */}
       {notification && (
         <div
-          className={`p-4 rounded-2xl flex items-center justify-between text-xs font-semibold shadow-xs transition-all ${
-            notification.type === "success"
-              ? "bg-sky-50 text-sky-800 border border-sky-200"
-              : "bg-red-50 text-red-800 border border-red-200"
-          }`}
+          className={`p-4 rounded-2xl flex items-center justify-between text-xs font-semibold shadow-xs transition-all ${notification.type === "success"
+            ? "bg-sky-50 text-sky-800 border border-sky-200"
+            : "bg-red-50 text-red-800 border border-red-200"
+            }`}
         >
           <div className="flex items-center gap-2">
             <span>{notification.type === "success" ? "✓" : "⚠️"}</span>
@@ -310,11 +416,10 @@ export function AdminBookingsClient() {
             setApprovalFilter("PENDING");
             setStatusFilter("ALL");
           }}
-          className={`rounded-2xl border p-4 sm:p-5 shadow-xs transition cursor-pointer ${
-            pendingApprovalsCount > 0
-              ? "bg-amber-50/70 border-amber-300 hover:border-amber-400"
-              : "bg-white border-slate-200"
-          }`}
+          className={`rounded-2xl border p-4 sm:p-5 shadow-xs transition cursor-pointer ${pendingApprovalsCount > 0
+            ? "bg-amber-50/70 border-amber-300 hover:border-amber-400"
+            : "bg-white border-slate-200"
+            }`}
         >
           <div className="flex items-center justify-between">
             <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-amber-800">
@@ -393,6 +498,7 @@ export function AdminBookingsClient() {
               <option value="ALL">Semua Status Pesanan</option>
               <option value="PENDING_PAYMENT">Menunggu Pembayaran</option>
               <option value="CONFIRMED">Dikonfirmasi</option>
+              <option value="LATE_SETTLEMENT">Terlambat Melunasi</option>
               <option value="COMPLETED">Selesai</option>
               <option value="CANCELLED">Dibatalkan</option>
               <option value="REJECTED">Ditolak</option>
@@ -513,21 +619,29 @@ export function AdminBookingsClient() {
                       <p className="font-extrabold text-slate-900 text-xs md:text-sm">
                         {formatRupiah(b.totalAmount)}
                       </p>
-                      <span
-                        className={`inline-block px-2 py-0.5 rounded text-[10px] font-bold mt-1 ${
-                          b.paymentStatus === "PAID"
-                            ? "bg-sky-100 text-sky-800"
+                      {b.paymentStatus === "PARTIALLY_PAID" &&
+                      b.settlementDeadline &&
+                      new Date(b.settlementDeadline) < new Date() ? (
+                        <span className="inline-block px-2 py-0.5 rounded text-[10px] font-bold mt-1 bg-rose-100 text-rose-800 border border-rose-300">
+                          Terlambat Melunasi
+                        </span>
+                      ) : (
+                        <span
+                          className={`inline-block px-2 py-0.5 rounded text-[10px] font-bold mt-1 ${
+                            b.paymentStatus === "PAID"
+                              ? "bg-emerald-100 text-emerald-800"
+                              : b.paymentStatus === "PARTIALLY_PAID"
+                              ? "bg-sky-100 text-sky-800"
+                              : "bg-slate-100 text-slate-600"
+                          }`}
+                        >
+                          {b.paymentStatus === "PAID"
+                            ? "Lunas"
                             : b.paymentStatus === "PARTIALLY_PAID"
-                            ? "bg-sky-100 text-sky-800"
-                            : "bg-slate-100 text-slate-600"
-                        }`}
-                      >
-                        {b.paymentStatus === "PAID"
-                          ? "Lunas"
-                          : b.paymentStatus === "PARTIALLY_PAID"
-                          ? "DP Terbayar"
-                          : "Belum Bayar"}
-                      </span>
+                            ? "DP Terbayar"
+                            : "Belum Bayar"}
+                        </span>
+                      )}
                     </td>
 
                     {/* Status & Review Pill */}
@@ -575,11 +689,10 @@ export function AdminBookingsClient() {
                       <button
                         type="button"
                         onClick={() => handleOpenDetail(b)}
-                        className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
-                          b.approvalStatus === "PENDING"
-                            ? "bg-amber-500 hover:bg-amber-600 text-white shadow-xs font-bold"
-                            : "bg-slate-100 hover:bg-slate-200 text-slate-700"
-                        }`}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer ${b.approvalStatus === "PENDING"
+                          ? "bg-amber-500 hover:bg-amber-600 text-white shadow-xs font-bold"
+                          : "bg-slate-100 hover:bg-slate-200 text-slate-700"
+                          }`}
                       >
                         {b.approvalStatus === "PENDING" ? "Tinjau Pesanan" : "Rincian"}
                       </button>
@@ -830,6 +943,97 @@ export function AdminBookingsClient() {
                   <span>{formatRupiah(selectedBooking.paidAmount)}</span>
                 </div>
               </div>
+
+              {/* Pengaturan Pelunasan oleh Admin (Settlement Deadline) */}
+              {selectedBooking.status === "CONFIRMED" &&
+                selectedBooking.paymentStatus === "PARTIALLY_PAID" && (
+                  <div className="p-4 rounded-xl bg-sky-50/80 border border-sky-200 space-y-3 text-xs">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <p className="font-bold text-sky-950 uppercase tracking-wider text-[11px]">
+                          Pengaturan Pelunasan Sisa Tagihan (Settlement)
+                        </p>
+                        <p className="text-[11px] text-sky-800">
+                          Sisa Tagihan:{" "}
+                          <strong>
+                            {formatRupiah(
+                              Math.max(
+                                0,
+                                Number(selectedBooking.totalAmount) -
+                                  Number(selectedBooking.paidAmount)
+                              )
+                            )}
+                          </strong>
+                        </p>
+                      </div>
+                      {selectedBooking.settlementDeadline ? (
+                        new Date(selectedBooking.settlementDeadline) < new Date() ? (
+                          <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-300">
+                            Terlambat Melunasi
+                          </span>
+                        ) : (
+                          <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
+                            Pelunasan Aktif
+                          </span>
+                        )
+                      ) : (
+                        <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-slate-100 text-slate-600 border border-slate-300">
+                          Belum Dibuka
+                        </span>
+                      )}
+                    </div>
+
+                    {settlementError && (
+                      <div className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-[11px]">
+                        {settlementError}
+                      </div>
+                    )}
+
+                    <div className="space-y-2 pt-1 border-t border-sky-200/60">
+                      <label className="block text-[11px] font-semibold text-slate-700">
+                        Batas Waktu Pelunasan (Settlement Deadline):
+                      </label>
+                      <div className="flex flex-col sm:flex-row gap-2">
+                        <input
+                          type="datetime-local"
+                          value={customDeadline}
+                          onChange={(e) => setCustomDeadline(e.target.value)}
+                          className="flex-1 px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs text-slate-900 focus:outline-sky-500 font-mono"
+                        />
+                        <button
+                          type="button"
+                          disabled={settlementSubmitting || !customDeadline}
+                          onClick={() => handleSettlementAction("ACTIVATE")}
+                          className="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs shadow-xs transition cursor-pointer disabled:opacity-50"
+                        >
+                          {settlementSubmitting
+                            ? "Memproses..."
+                            : selectedBooking.settlementDeadline
+                            ? "Perbarui Batas Waktu"
+                            : "Simpan & Buka Pelunasan"}
+                        </button>
+                        {selectedBooking.settlementDeadline && (
+                          <button
+                            type="button"
+                            disabled={settlementSubmitting}
+                            onClick={() => handleSettlementAction("DEACTIVATE")}
+                            className="px-3 py-2 rounded-xl bg-white border border-slate-300 text-slate-600 hover:bg-slate-100 text-xs font-semibold cursor-pointer"
+                          >
+                            Tutup Pelunasan
+                          </button>
+                        )}
+                      </div>
+                      {selectedBooking.settlementDeadline && (
+                        <p className="text-[10px] text-slate-500">
+                          Batas waktu saat ini:{" "}
+                          <strong>
+                            {formatDateTimeID(selectedBooking.settlementDeadline)}
+                          </strong>
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                )}
 
               {/* Cancellation Reason if cancelled */}
               {selectedBooking.cancellationReason && (

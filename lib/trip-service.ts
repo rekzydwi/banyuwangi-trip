@@ -1,5 +1,10 @@
 import { prisma } from "./prisma";
 import { Prisma } from "@prisma/client";
+import {
+  checkMidtransStatus,
+  verifyMidtransSignature,
+  cancelMidtransTransaction,
+} from "./midtrans";
 import type {
   TripBookingCreateInput,
   TripBookingApprovalInput,
@@ -14,6 +19,159 @@ export function generateTripOrderNumber(): string {
   const dateStr = now.toISOString().slice(0, 10).replace(/-/g, "");
   const randomChars = Math.random().toString(36).substring(2, 7).toUpperCase();
   return `TRIP-${dateStr}-${randomChars}`;
+}
+
+// =============================================================================
+// Down Payment (DP) Configuration & Snapshot Helpers
+// =============================================================================
+
+export type TripDepositType = "PERCENTAGE" | "FIXED";
+
+export interface TripDepositConfig {
+  type: TripDepositType;
+  value: number;
+}
+
+export interface BookingDepositSnapshot {
+  type: TripDepositType;
+  value: number;
+  scope: "PER_BOOKING";
+  totalAmount: number;
+  depositAmount: number;
+  remainingBalance: number;
+  calculatedAt: string;
+}
+
+const DP_CONFIG_TAG_PREFIX = "<!-- DP_CONFIG:";
+const DP_CONFIG_TAG_SUFFIX = " -->";
+const DP_SNAPSHOT_TAG_PREFIX = "<!-- DP_SNAPSHOT:";
+const DP_SNAPSHOT_TAG_SUFFIX = " -->";
+
+export function parseTripDepositConfig(
+  termsAndConditions?: string | null
+): TripDepositConfig {
+  if (!termsAndConditions) {
+    return { type: "PERCENTAGE", value: 50 };
+  }
+
+  const startIdx = termsAndConditions.indexOf(DP_CONFIG_TAG_PREFIX);
+  if (startIdx === -1) {
+    return { type: "PERCENTAGE", value: 50 };
+  }
+
+  const endIdx = termsAndConditions.indexOf(DP_CONFIG_TAG_SUFFIX, startIdx);
+  if (endIdx === -1) {
+    return { type: "PERCENTAGE", value: 50 };
+  }
+
+  try {
+    const jsonStr = termsAndConditions.slice(
+      startIdx + DP_CONFIG_TAG_PREFIX.length,
+      endIdx
+    );
+    const parsed = JSON.parse(jsonStr);
+    const type: TripDepositType =
+      parsed.type === "FIXED" ? "FIXED" : "PERCENTAGE";
+    const rawVal = Number(parsed.value);
+    let value = isNaN(rawVal) ? 50 : rawVal;
+
+    if (type === "PERCENTAGE") {
+      if (value <= 0) value = 50;
+      if (value > 100) value = 100;
+    } else {
+      if (value <= 0) value = 500000;
+    }
+
+    return { type, value };
+  } catch {
+    return { type: "PERCENTAGE", value: 50 };
+  }
+}
+
+export function serializeTripDepositConfig(
+  termsAndConditions: string | undefined | null,
+  config: TripDepositConfig
+): string {
+  const cleanTerms = stripDepositConfigTag(termsAndConditions || "");
+  const tag = `${DP_CONFIG_TAG_PREFIX}${JSON.stringify({
+    type: config.type,
+    value: config.value,
+  })}${DP_CONFIG_TAG_SUFFIX}`;
+
+  return cleanTerms ? `${tag}\n${cleanTerms}` : tag;
+}
+
+export function stripDepositConfigTag(text?: string | null): string {
+  if (!text) return "";
+  return text
+    .replace(/<!-- DP_CONFIG:.*? -->\r?\n?/g, "")
+    .replace(/<!-- DP_SNAPSHOT:.*? -->\r?\n?/g, "")
+    .trim();
+}
+
+export function parseBookingDepositSnapshot(
+  termsSnapshot?: string | null,
+  fallbackBooking?: {
+    isDeposit?: boolean;
+    depositAmount?: Prisma.Decimal | number;
+    totalAmount?: Prisma.Decimal | number;
+    paidAmount?: Prisma.Decimal | number;
+    createdAt?: Date | string;
+  }
+): BookingDepositSnapshot {
+  if (termsSnapshot) {
+    const startIdx = termsSnapshot.indexOf(DP_SNAPSHOT_TAG_PREFIX);
+    if (startIdx !== -1) {
+      const endIdx = termsSnapshot.indexOf(DP_SNAPSHOT_TAG_SUFFIX, startIdx);
+      if (endIdx !== -1) {
+        try {
+          const jsonStr = termsSnapshot.slice(
+            startIdx + DP_SNAPSHOT_TAG_PREFIX.length,
+            endIdx
+          );
+          const parsed = JSON.parse(jsonStr);
+          return {
+            type: parsed.type === "FIXED" ? "FIXED" : "PERCENTAGE",
+            value: Number(parsed.value) || 50,
+            scope: "PER_BOOKING",
+            totalAmount: Number(parsed.totalAmount) || 0,
+            depositAmount: Number(parsed.depositAmount) || 0,
+            remainingBalance: Number(parsed.remainingBalance) || 0,
+            calculatedAt: parsed.calculatedAt || new Date().toISOString(),
+          };
+        } catch {}
+      }
+    }
+  }
+
+  // Fallback for legacy bookings
+  const total = Number(fallbackBooking?.totalAmount || 0);
+  const deposit = Number(fallbackBooking?.depositAmount || 0);
+  const paid = Number(fallbackBooking?.paidAmount || 0);
+  const remaining = Math.max(0, total - (paid > 0 ? paid : deposit));
+
+  return {
+    type: "PERCENTAGE",
+    value: 50,
+    scope: "PER_BOOKING",
+    totalAmount: total,
+    depositAmount: deposit,
+    remainingBalance: remaining,
+    calculatedAt: fallbackBooking?.createdAt
+      ? new Date(fallbackBooking.createdAt).toISOString()
+      : new Date().toISOString(),
+  };
+}
+
+export function formatBookingTermsWithSnapshot(
+  terms: string,
+  snapshot: BookingDepositSnapshot
+): string {
+  const cleanTerms = stripDepositConfigTag(terms);
+  const snapshotTag = `${DP_SNAPSHOT_TAG_PREFIX}${JSON.stringify(
+    snapshot
+  )}${DP_SNAPSHOT_TAG_SUFFIX}`;
+  return cleanTerms ? `${snapshotTag}\n${cleanTerms}` : snapshotTag;
 }
 
 // =============================================================================
@@ -68,6 +226,13 @@ export async function createTripBooking(
 
     // 3. Cutoff & Last-minute Logic
     const now = new Date();
+    const departureTime = new Date(schedule.departureDate).getTime();
+    if (now.getTime() >= departureTime) {
+      throw new Error(
+        "Pemesanan ditutup karena jadwal keberangkatan ini telah terlewat"
+      );
+    }
+
     const cutoffDate = new Date(schedule.bookingCutoffAt);
     const isCutoffPassed = now.getTime() > cutoffDate.getTime();
     let isLastMinute = false;
@@ -85,7 +250,6 @@ export async function createTripBooking(
       if (schedule.requiresApprovalIfLastMinute) {
         approvalStatus = "PENDING";
         // Approval expires at departure date or 24 hours from now, whichever is earlier
-        const departureTime = new Date(schedule.departureDate).getTime();
         const maxApprovalTime = now.getTime() + 24 * 60 * 60 * 1000;
         approvalExpiresAt = new Date(Math.min(departureTime, maxApprovalTime));
       }
@@ -197,6 +361,9 @@ export async function createTripBooking(
     let depositAmount = 0;
     let settlementDueDate: Date | null = null;
 
+    // Parse trip DP configuration
+    const dpConfig = parseTripDepositConfig(trip.termsAndConditions);
+
     if (isDeposit) {
       // DP requires departure to be more than 7 days away so settlement date is valid
       const depDate = new Date(schedule.departureDate);
@@ -207,11 +374,38 @@ export async function createTripBooking(
         );
       }
 
-      // 30% down payment
-      depositAmount = Math.round(totalAmount * 0.3);
+      // Calculate DP dynamically
+      if (dpConfig.type === "PERCENTAGE") {
+        depositAmount = Math.round(totalAmount * (dpConfig.value / 100));
+      } else {
+        // FIXED nominal per booking (regardless of participant count)
+        depositAmount = Math.round(dpConfig.value);
+      }
+
+      if (depositAmount <= 0) {
+        throw new Error("Nominal uang muka (DP) harus lebih dari Rp0.");
+      }
+
+      if (depositAmount > totalAmount) {
+        throw new Error(
+          `Nominal DP (Rp${depositAmount.toLocaleString("id-ID")}) tidak boleh melebihi total biaya pemesanan (Rp${totalAmount.toLocaleString("id-ID")}). Silakan gunakan pembayaran penuh.`
+        );
+      }
+
       // Settlement due 7 days before departure
       settlementDueDate = minDepositCutoff;
     }
+
+    // Snapshot DP configuration on booking
+    const depositSnapshot: BookingDepositSnapshot = {
+      type: dpConfig.type,
+      value: dpConfig.value,
+      scope: "PER_BOOKING",
+      totalAmount,
+      depositAmount: isDeposit ? depositAmount : 0,
+      remainingBalance: isDeposit ? totalAmount - depositAmount : 0,
+      calculatedAt: now.toISOString(),
+    };
 
     // 7. Snapshots & Expiration
     const defaultCancellationPolicy =
@@ -238,7 +432,10 @@ export async function createTripBooking(
         meetingPointSnapshot: `${trip.meetingPointName} — ${trip.meetingPointAddress}`,
         cancellationPolicySnapshot:
           trip.cancellationPolicy || defaultCancellationPolicy,
-        termsSnapshot: trip.termsAndConditions || "",
+        termsSnapshot: formatBookingTermsWithSnapshot(
+          trip.termsAndConditions || "",
+          depositSnapshot
+        ),
 
         totalParticipants,
         totalSeats,
@@ -313,9 +510,37 @@ export interface ConfirmPaymentOptions {
 
 export async function confirmTripPayment(options: ConfirmPaymentOptions) {
   return await prisma.$transaction(async (tx) => {
-    // 1. Find existing payment or find by midtransOrderId
+    // 1. Kunci baris payment spesifik (pessimistic row lock) untuk serialisasi webhook berulang
+    const lockedPayments = await tx.$queryRaw<Array<{ id: string; status: string }>>`
+      SELECT id, status FROM "TripPayment" WHERE "midtransOrderId" = ${options.midtransOrderId} FOR UPDATE;
+    `;
+
+    if (!lockedPayments || lockedPayments.length === 0) {
+      throw new Error(
+        `Catatan pembayaran dengan Order ID ${options.midtransOrderId} tidak ditemukan`
+      );
+    }
+
+    // Jika transaksi sudah SUCCESS, hentikan seketika (idempoten & no balance change)
+    if (lockedPayments[0].status === "SUCCESS") {
+      const existingSuccessPayment = await tx.tripPayment.findUnique({
+        where: { id: lockedPayments[0].id },
+        include: {
+          booking: {
+            include: { schedule: true },
+          },
+        },
+      });
+      return {
+        payment: existingSuccessPayment!,
+        booking: existingSuccessPayment!.booking,
+        alreadyProcessed: true,
+      };
+    }
+
+    // Ambil record payment lengkap beserta relasi booking dan schedule
     const payment = await tx.tripPayment.findUnique({
-      where: { midtransOrderId: options.midtransOrderId },
+      where: { id: lockedPayments[0].id },
       include: {
         booking: {
           include: {
@@ -331,39 +556,61 @@ export async function confirmTripPayment(options: ConfirmPaymentOptions) {
       );
     }
 
-    // Verify gross_amount matches the recorded payment amount
-    const expectedAmount = Math.round(Number(payment.amount));
-    const receivedAmount = Math.round(options.grossAmount);
+    // Verify gross_amount matches the recorded payment amount with safe monetary representation
+    const expectedAmount = Number(payment.amount);
+    const receivedAmount = Number(options.grossAmount);
 
-    if (expectedAmount !== receivedAmount) {
+    // Representasi uang aman: normalisasi ke integer sen (cents) untuk menghindari kelemahan floating-point IEEE 754
+    const centsReceived = Math.round(receivedAmount * 100);
+    const centsExpected = Math.round(expectedAmount * 100);
+    const amountDiff = Math.abs(receivedAmount - expectedAmount);
+
+    if (
+      !Number.isFinite(expectedAmount) ||
+      !Number.isFinite(receivedAmount) ||
+      centsReceived !== centsExpected ||
+      amountDiff >= 0.001
+    ) {
       throw new Error(
         `Nominal pembayaran tidak sesuai tagihan. Diharapkan: Rp${expectedAmount}, diterima: Rp${receivedAmount}`
       );
     }
 
-    if (payment.status === "SUCCESS") {
-      return { payment, alreadyProcessed: true };
+    const now = options.paidAt ?? new Date();
+
+    // 2. Atomic conditional update: pastikan hanya SATU proses yang berhasil mengubah status ke SUCCESS
+    const claimCount = await tx.$executeRaw`
+      UPDATE "TripPayment"
+      SET status = 'SUCCESS',
+          "paidAt" = ${now},
+          "midtransTransactionId" = COALESCE(${options.midtransTransactionId ?? null}, "midtransTransactionId"),
+          "paymentMethod" = COALESCE(${options.paymentMethod ?? null}, "paymentMethod"),
+          "rawWebhook" = ${options.rawWebhook ? JSON.stringify(options.rawWebhook) : null}::jsonb
+      WHERE id = ${payment.id} AND status != 'SUCCESS';
+    `;
+
+    if (claimCount === 0) {
+      // Proses paralel lain sudah berhasil mengklaim dan memproses pembayaran ini
+      const refreshedPayment = await tx.tripPayment.findUnique({ where: { id: payment.id } });
+      return { payment: refreshedPayment!, alreadyProcessed: true };
     }
 
-    const booking = payment.booking;
+    // 3. Row-lock pada TripBooking untuk serialisasi kalkulasi saldo booking dan overpayment
+    await tx.$queryRaw`
+      SELECT id FROM "TripBooking" WHERE id = ${payment.bookingId} FOR UPDATE;
+    `;
+
+    // Ambil state booking terbaru yang sudah terkunci
+    const booking = (await tx.tripBooking.findUnique({
+      where: { id: payment.bookingId },
+      include: { schedule: true },
+    }))!;
+
     const schedule = booking.schedule;
-    const now = options.paidAt ?? new Date();
 
     // Special handling for inactive bookings (EXPIRED or CANCELLED)
     if (booking.status === "EXPIRED" || booking.status === "CANCELLED") {
-      const updatedPayment = await tx.tripPayment.update({
-        where: { id: payment.id },
-        data: {
-          status: "SUCCESS",
-          midtransTransactionId:
-            options.midtransTransactionId ?? payment.midtransTransactionId,
-          paymentMethod: options.paymentMethod ?? payment.paymentMethod,
-          paidAt: now,
-          ...(options.rawWebhook !== undefined
-            ? { rawWebhook: options.rawWebhook }
-            : {}),
-        },
-      });
+      const updatedPayment = (await tx.tripPayment.findUnique({ where: { id: payment.id } }))!;
 
       const newPaidAmount = Number(booking.paidAmount) + options.grossAmount;
       const isFullyPaid = newPaidAmount >= Number(booking.totalAmount);
@@ -387,18 +634,22 @@ export async function confirmTripPayment(options: ConfirmPaymentOptions) {
 
       let createdRefund = existingRefund;
       if (!existingRefund) {
-        createdRefund = await tx.tripRefund.create({
-          data: {
-            bookingId: booking.id,
-            paymentId: payment.id,
-            requestedAmount: new Prisma.Decimal(options.grossAmount),
-            status: "REQUESTED",
-            reason: refundReason,
-            adminNotes: `Notifikasi pembayaran masuk pada ${now.toISOString()} untuk pemesanan berstatus ${booking.status}.`,
-            requestedById: booking.buyerId,
-            requestedAt: now,
-          },
-        });
+        try {
+          createdRefund = await tx.tripRefund.create({
+            data: {
+              bookingId: booking.id,
+              paymentId: payment.id,
+              requestedAmount: new Prisma.Decimal(options.grossAmount),
+              status: "REQUESTED",
+              reason: refundReason,
+              adminNotes: `Notifikasi pembayaran masuk pada ${now.toISOString()} untuk pemesanan berstatus ${booking.status}.`,
+              requestedById: booking.buyerId,
+              requestedAt: now,
+            },
+          });
+        } catch (refundErr) {
+          console.error("[confirmTripPayment] Gagal mencatat TripRefund (inactive booking):", refundErr);
+        }
       }
 
       return {
@@ -411,21 +662,73 @@ export async function confirmTripPayment(options: ConfirmPaymentOptions) {
       };
     }
 
-    // 2. Update Payment record
-    const updatedPayment = await tx.tripPayment.update({
-      where: { id: payment.id },
-      data: {
-        status: "SUCCESS",
-        midtransTransactionId: options.midtransTransactionId ?? payment.midtransTransactionId,
-        paymentMethod: options.paymentMethod ?? payment.paymentMethod,
-        paidAt: now,
-        ...(options.rawWebhook !== undefined
-          ? { rawWebhook: options.rawWebhook }
-          : {}),
-      },
-    });
+    // 4. Check for Overpayment / Duplicate payment when booking is already fully paid
+    const currentPaid = Number(booking.paidAmount);
+    const totalAmount = Number(booking.totalAmount);
+    const incomingGross = options.grossAmount;
+    const isAlreadyFullyPaid = booking.paymentStatus === "FULLY_PAID" || currentPaid >= totalAmount;
+    const potentialTotalPaid = currentPaid + incomingGross;
+    const isOverpaid = potentialTotalPaid > totalAmount;
 
-    // 3. Update Booking Payment Status
+    const updatedPayment = (await tx.tripPayment.findUnique({ where: { id: payment.id } }))!;
+
+    if (isAlreadyFullyPaid || isOverpaid) {
+      // Tentukan kelebihan nominal (overpaidAmount)
+      const overpaidAmount = isAlreadyFullyPaid
+        ? incomingGross
+        : potentialTotalPaid - totalAmount;
+
+      // Pastikan paidAmount booking tidak melebihi totalAmount (dibatasi maksimal 100%)
+      const cappedPaidAmount = Math.min(potentialTotalPaid, totalAmount);
+
+      const updatedBooking = await tx.tripBooking.update({
+        where: { id: booking.id },
+        data: {
+          status: "CONFIRMED",
+          paymentStatus: "FULLY_PAID",
+          paidAmount: new Prisma.Decimal(cappedPaidAmount),
+          seatsHeld: 0,
+        },
+      });
+
+      // Buat tiket refund otomatis untuk ditinjau oleh admin
+      const refundReason = `Kelebihan pembayaran (overpayment / duplicate transaction) sebesar Rp${overpaidAmount.toLocaleString("id-ID")} terdeteksi pada pesanan #${booking.orderNumber}. Tagihan sebesar Rp${totalAmount.toLocaleString("id-ID")} telah lunas. Memerlukan peninjauan admin untuk proses refund.`;
+
+      const existingRefund = await tx.tripRefund.findFirst({
+        where: { paymentId: payment.id },
+      });
+
+      let createdRefund = existingRefund;
+      if (!existingRefund) {
+        try {
+          createdRefund = await tx.tripRefund.create({
+            data: {
+              bookingId: booking.id,
+              paymentId: payment.id,
+              requestedAmount: new Prisma.Decimal(overpaidAmount),
+              status: "REQUESTED",
+              reason: refundReason,
+              adminNotes: `Notifikasi pembayaran diterima pada ${now.toISOString()} untuk pesanan yang sudah berstatus FULLY_PAID. Order ID: ${options.midtransOrderId}.`,
+              requestedById: booking.buyerId,
+              requestedAt: now,
+            },
+          });
+        } catch (refundErr) {
+          console.error("[confirmTripPayment] Gagal mencatat TripRefund (overpayment):", refundErr);
+        }
+      }
+
+      return {
+        payment: updatedPayment,
+        booking: updatedBooking,
+        refund: createdRefund,
+        alreadyProcessed: false,
+        requiresAdminAttention: true,
+        message: refundReason,
+      };
+    }
+
+    // 5. Normal Payment Confirmation
     const newPaidAmount = Number(booking.paidAmount) + options.grossAmount;
     const isFullyPaid = newPaidAmount >= Number(booking.totalAmount);
     const newPaymentStatus = isFullyPaid ? "FULLY_PAID" : "PARTIALLY_PAID";
@@ -478,6 +781,554 @@ export async function confirmTripPayment(options: ConfirmPaymentOptions) {
       alreadyProcessed: false,
     };
   });
+}
+
+export const MIDTRANS_RECON_GRACE_PERIOD_SECONDS = 60;
+
+export interface ReconcilePaymentResult {
+  reconciled: boolean;
+  status: "SUCCESS" | "PENDING" | "EXPIRED" | "FAILED" | "CANCELLED" | "UNCERTAIN";
+  payment?: any;
+  booking?: any;
+  alreadyProcessed?: boolean;
+  message?: string;
+  canRetry?: boolean;
+}
+
+export interface ReconcileTripPaymentOptions {
+  maxAttempts?: number;
+  currentAttempt?: number;
+}
+
+/**
+ * Rekonsiliasi status transaksi TripPayment dengan Midtrans Status API.
+ * Menangani status pending, settlement/capture, expire, cancel/deny, dan 404 (not found)
+ * secara aman dan idempoten dengan grace period dan validasi integritas ketat.
+ */
+export async function reconcileTripPayment(
+  midtransOrderId: string,
+  options?: ReconcileTripPaymentOptions
+): Promise<ReconcilePaymentResult> {
+  const currentAttempt = options?.currentAttempt ?? 1;
+  const maxAttempts = options?.maxAttempts ?? 2;
+
+  // Guard: Batasi jumlah upaya rekonsiliasi agar tidak ada rekursi tanpa batas
+  if (currentAttempt > maxAttempts) {
+    return {
+      reconciled: false,
+      status: "UNCERTAIN",
+      canRetry: false,
+      message: `Batas percobaan rekonsiliasi (${maxAttempts}x) tercapai tanpa kepastian status`,
+    };
+  }
+
+  const payment = await prisma.tripPayment.findUnique({
+    where: { midtransOrderId },
+    include: { booking: true },
+  });
+
+  if (!payment) {
+    return {
+      reconciled: false,
+      status: "FAILED",
+      canRetry: true,
+      message: `Data pembayaran ${midtransOrderId} tidak ditemukan di database`,
+    };
+  }
+
+  // Jika status lokal sudah SUCCESS, tidak perlu cek ulang (immutable)
+  if (payment.status === "SUCCESS") {
+    return {
+      reconciled: true,
+      status: "SUCCESS",
+      payment,
+      booking: payment.booking,
+      alreadyProcessed: true,
+      message: "Pembayaran telah terkonfirmasi sukses",
+    };
+  }
+
+  // Panggil Status API Midtrans dengan retry backoff terkontrol
+  const statusCheck = await checkMidtransStatus(midtransOrderId, { retries: 1, retryDelayMs: 1000 });
+
+  // 1. Gateway mengalami error jaringan atau 5xx (Status Tidak Pasti / UNCERTAIN)
+  if (statusCheck.isUncertain) {
+    return {
+      reconciled: false,
+      status: "UNCERTAIN",
+      payment,
+      canRetry: false,
+      message: `Status transaksi belum dapat dipastikan dari gateway: ${
+        statusCheck.error || "Network error"
+      }. Transaksi tetap dipertahankan sebagai PENDING untuk verifikasi lanjutan.`,
+    };
+  }
+
+  // 2. Gateway mengembalikan HTTP 404 (Transaksi Belum / Tidak Ada di Gateway)
+  if (!statusCheck.isFound && statusCheck.statusCode === "404") {
+    const createdAtMs = new Date(payment.createdAt).getTime();
+    const ageInSeconds = (Date.now() - createdAtMs) / 1000;
+
+    // Grace Period: Jika usia transaksi < 60 detik, transaksi mungkin masih in-flight di gateway/switch bank
+    if (ageInSeconds < MIDTRANS_RECON_GRACE_PERIOD_SECONDS) {
+      return {
+        reconciled: false,
+        status: "UNCERTAIN",
+        payment,
+        canRetry: false,
+        message: `Transaksi belum ditemukan di gateway (dalam grace period ${MIDTRANS_RECON_GRACE_PERIOD_SECONDS}s, usia: ${Math.round(
+          ageInSeconds
+        )}s). Transaksi mungkin masih dalam proses gateway. Tetap dipertahankan sebagai PENDING.`,
+      };
+    }
+
+    // Usia transaksi >= 60 detik. Untuk memastikan transaksi tidak muncul terlambat di gateway,
+    // lakukan pembatalan aktif (active cancel) ke gateway sebelum menandai transaksi FAILED.
+    try {
+      const cancelRes = await cancelMidtransTransaction(payment.midtransOrderId);
+
+      // Skenario A: Pembatalan 412 yang mengindikasikan sudah dibayar / settled
+      if (
+        cancelRes.isAlreadyPaid ||
+        cancelRes.gatewayStatus === "settlement" ||
+        cancelRes.gatewayStatus === "capture"
+      ) {
+        console.warn(
+          `[reconcileTripPayment] Order 404 ternyata SUDAH DIBAYAR di gateway (cancel isAlreadyPaid): ${payment.midtransOrderId}`
+        );
+        return {
+          reconciled: false,
+          status: "UNCERTAIN",
+          payment,
+          canRetry: false,
+          message:
+            "Transaksi terdeteksi telah dibayar di gateway saat mencoba pembatalan. Status dipertahankan untuk verifikasi pembayaran.",
+        };
+      }
+
+      // Skenario B: Status masih pending di gateway (belum terbukti dibatalkan)
+      if (cancelRes.gatewayStatus === "pending") {
+        return {
+          reconciled: false,
+          status: "UNCERTAIN",
+          payment,
+          canRetry: false,
+          message:
+            "Transaksi masih aktif (pending) di gateway dan belum berhasil dibatalkan. Status transaksi tetap PENDING.",
+        };
+      }
+
+      // Skenario C: Pembatalan berhasil (HTTP 200, atau 412 sudah cancel/expire)
+      if (
+        cancelRes.success &&
+        (cancelRes.statusCode === "200" ||
+          cancelRes.gatewayStatus === "cancel" ||
+          cancelRes.gatewayStatus === "expire" ||
+          cancelRes.isAlreadyCancelled ||
+          cancelRes.isAlreadyExpired)
+      ) {
+        await prisma.tripPayment.updateMany({
+          where: { id: payment.id, status: { not: "SUCCESS" } },
+          data: { status: "FAILED" },
+        });
+        const refreshed = await prisma.tripPayment.findUnique({ where: { id: payment.id } });
+        return {
+          reconciled: true,
+          status: "FAILED",
+          payment: refreshed || payment,
+          canRetry: true,
+          message:
+            "Transaksi telah dibatalkan di gateway Midtrans setelah tidak ditemukan pada grace period dan ditandai gagal",
+        };
+      }
+
+      // Skenario C: Pembatalan 404: Konfirmasi status sekali lagi sebelum menandai FAILED
+      if (cancelRes.statusCode === "404" || cancelRes.gatewayStatus === "not_found") {
+        const doubleCheck = await checkMidtransStatus(payment.midtransOrderId, { retries: 0 });
+        if (doubleCheck.isFound && doubleCheck.data) {
+          console.log(
+            `[reconcileTripPayment] Transaksi ditemukan pada konfirmasi ulang status: ${payment.midtransOrderId}`
+          );
+          if (currentAttempt < maxAttempts) {
+            return reconcileTripPayment(payment.midtransOrderId, {
+              maxAttempts,
+              currentAttempt: currentAttempt + 1,
+            });
+          }
+          return {
+            reconciled: false,
+            status: "UNCERTAIN",
+            payment,
+            canRetry: false,
+            message:
+              "Transaksi ditemukan di gateway pada konfirmasi ulang tetapi batas percobaan rekonsiliasi telah tercapai",
+          };
+        }
+
+        if (doubleCheck.statusCode === "404") {
+          await prisma.tripPayment.updateMany({
+            where: { id: payment.id, status: { not: "SUCCESS" } },
+            data: { status: "FAILED" },
+          });
+          const refreshed = await prisma.tripPayment.findUnique({ where: { id: payment.id } });
+          return {
+            reconciled: true,
+            status: "FAILED",
+            payment: refreshed || payment,
+            canRetry: true,
+            message:
+              "Transaksi telah diverifikasi ganda (404 status & 404 cancel) tidak ada di gateway Midtrans dan ditandai gagal",
+          };
+        }
+
+        return {
+          reconciled: false,
+          status: "UNCERTAIN",
+          payment,
+          canRetry: false,
+          message: `Konfirmasi ulang status menghasilkan ketidakpastian: ${doubleCheck.error || "Unknown"}. Status transaksi tetap UNCERTAIN.`,
+        };
+      }
+
+      return {
+        reconciled: false,
+        status: "UNCERTAIN",
+        payment,
+        canRetry: false,
+        message: `Status pembatalan gateway tidak dapat dipastikan (${cancelRes.statusCode}: ${cancelRes.statusMessage}). Status transaksi tetap UNCERTAIN.`,
+      };
+    } catch (cancelErr) {
+      console.warn(
+        `[reconcileTripPayment] Gagal menghubungi endpoint pembatalan gateway:`,
+        cancelErr instanceof Error ? cancelErr.message : String(cancelErr)
+      );
+      return {
+        reconciled: false,
+        status: "UNCERTAIN",
+        payment,
+        canRetry: false,
+        message: `Koneksi ke gateway gagal saat memverifikasi pembatalan transaksi: ${
+          cancelErr instanceof Error ? cancelErr.message : "Network error"
+        }. Status transaksi tetap UNCERTAIN.`,
+      };
+    }
+  }
+
+  // 3. Gateway mengembalikan status transaksi aktif (isFound: true)
+  const data = statusCheck.data;
+  if (!data) {
+    return {
+      reconciled: false,
+      status: "UNCERTAIN",
+      payment,
+      canRetry: false,
+      message: "Data transaksi dari gateway kosong",
+    };
+  }
+
+  const txStatus = (statusCheck.transactionStatus || data.transaction_status || "").toLowerCase();
+  const fraudStatus = (data.fraud_status || "").toLowerCase();
+
+  // ─── VALIDASI INTEGRITAS DATA GATEWAY (DEFENSE-IN-DEPTH) ──────────────────
+  // A. Validasi order_id
+  if (!data.order_id || String(data.order_id).trim() !== String(payment.midtransOrderId).trim()) {
+    console.warn(`[reconcileTripPayment] Order ID mismatch: gateway='${data.order_id}', lokal='${payment.midtransOrderId}'`);
+    return {
+      reconciled: false,
+      status: "UNCERTAIN",
+      payment,
+      canRetry: false,
+      message: `Validasi gagal: order_id gateway (${data.order_id}) tidak cocok dengan lokal (${payment.midtransOrderId})`,
+    };
+  }
+
+  // A2. Validasi transaction_id jika sebelumnya sudah tercatat di payment lokal
+  if (
+    payment.midtransTransactionId &&
+    data.transaction_id &&
+    String(payment.midtransTransactionId).trim() !== String(data.transaction_id).trim()
+  ) {
+    console.warn(
+      `[reconcileTripPayment] Transaction ID mismatch: gateway='${data.transaction_id}', lokal='${payment.midtransTransactionId}'`
+    );
+    return {
+      reconciled: false,
+      status: "UNCERTAIN",
+      payment,
+      canRetry: false,
+      message: `Validasi gagal: transaction_id gateway (${data.transaction_id}) tidak cocok dengan lokal (${payment.midtransTransactionId})`,
+    };
+  }
+
+  // B. Validasi gross_amount eksak (tanpa Math.round)
+  const rawGross = (data as any).gross_amount;
+  if (
+    rawGross === undefined ||
+    rawGross === null ||
+    (typeof rawGross === "string" && rawGross.trim() === "")
+  ) {
+    console.warn(`[reconcileTripPayment] Gross amount kosong untuk order: ${payment.midtransOrderId}`);
+    return {
+      reconciled: false,
+      status: "UNCERTAIN",
+      payment,
+      canRetry: false,
+      message: "Validasi gagal: gross_amount kosong atau tidak disediakan oleh gateway",
+    };
+  }
+
+  const receivedAmount = Number(rawGross);
+  const expectedAmount = Number(payment.amount);
+
+  if (
+    !Number.isFinite(receivedAmount) ||
+    isNaN(receivedAmount) ||
+    !Number.isFinite(expectedAmount) ||
+    isNaN(expectedAmount)
+  ) {
+    console.warn(
+      `[reconcileTripPayment] Gross amount tidak numerik: received=${receivedAmount}, expected=${expectedAmount}`
+    );
+    return {
+      reconciled: false,
+      status: "UNCERTAIN",
+      payment,
+      canRetry: false,
+      message: "Validasi gagal: gross_amount atau nominal lokal tidak valid (NaN / Infinity)",
+    };
+  }
+
+  // Representasi uang aman: normalisasi ke integer sen (cents) untuk menghindari kelemahan floating-point IEEE 754
+  const centsReceived = Math.round(receivedAmount * 100);
+  const centsExpected = Math.round(expectedAmount * 100);
+  const amountDiff = Math.abs(receivedAmount - expectedAmount);
+
+  if (centsReceived !== centsExpected || amountDiff >= 0.001) {
+    console.warn(
+      `[reconcileTripPayment] Nominal mismatch: gateway=${receivedAmount}, lokal=${expectedAmount}, diff=${amountDiff}`
+    );
+    return {
+      reconciled: false,
+      status: "UNCERTAIN",
+      payment,
+      canRetry: false,
+      message: `Validasi gagal: nominal gateway (${receivedAmount}) tidak sesuai tagihan lokal (${expectedAmount})`,
+    };
+  }
+
+  // C. Validasi currency (WAJIB ADA dan WAJIB IDR)
+  const rawCurrency = (data as any).currency;
+  const currency =
+    typeof rawCurrency === "string"
+      ? rawCurrency.trim().toUpperCase()
+      : typeof rawCurrency === "number"
+      ? String(rawCurrency).trim().toUpperCase()
+      : "";
+
+  if (!currency || currency !== "IDR") {
+    console.warn(
+      `[reconcileTripPayment] Validasi mata uang gagal: '${rawCurrency ?? "kosong"}', wajib IDR untuk order ${payment.midtransOrderId}`
+    );
+    return {
+      reconciled: false,
+      status: "UNCERTAIN",
+      payment,
+      canRetry: false,
+      message: `Validasi gagal: mata uang gateway (${rawCurrency ?? "kosong"}) tidak valid atau bukan IDR`,
+    };
+  }
+
+  // D. Validasi signature_key
+  const hasSignatureKey = typeof data.signature_key === "string" && data.signature_key.trim().length > 0;
+
+  // Jika response memiliki status settlement atau capture (yang berpotensi mengonfirmasi SUCCESS),
+  // signature_key adalah WAJIB MUTLAK dari gateway Status API!
+  if (txStatus === "settlement" || txStatus === "capture") {
+    if (!hasSignatureKey) {
+      console.warn(
+        `[reconcileTripPayment] signature_key tidak tersedia pada respons ${txStatus} dari Status API untuk order ${payment.midtransOrderId}`
+      );
+      return {
+        reconciled: false,
+        status: "UNCERTAIN",
+        payment,
+        canRetry: false,
+        message: `Validasi gagal: signature_key wajib ada pada konfirmasi ${txStatus} dari Status API`,
+      };
+    }
+  }
+
+  // Jika signature_key disediakan, verifikasi integritas cryptographic hash SHA512
+  if (hasSignatureKey) {
+    const isValidSignature = verifyMidtransSignature({
+      order_id: data.order_id,
+      status_code: data.status_code || statusCheck.statusCode || "200",
+      gross_amount: String(data.gross_amount),
+      signature_key: data.signature_key!.trim(),
+    });
+
+    if (!isValidSignature) {
+      console.warn(
+        `[reconcileTripPayment] Signature key Status API tidak valid untuk order: ${payment.midtransOrderId}`
+      );
+      return {
+        reconciled: false,
+        status: "UNCERTAIN",
+        payment,
+        canRetry: false,
+        message: "Validasi gagal: signature_key dari Status API tidak valid",
+      };
+    }
+  }
+
+  // ─── PEMROSESAN STATUS TRANSAKSI ─────────────────────────────────────────
+  // Kasus A: Settlement atau Capture
+  if (txStatus === "settlement" || txStatus === "capture") {
+    // Untuk transaksi capture kartu kredit, evaluasi fraud_status
+    if (txStatus === "capture") {
+      if (fraudStatus === "challenge") {
+        return {
+          reconciled: true,
+          status: "PENDING",
+          payment,
+          canRetry: false,
+          message: "Transaksi kartu kredit berstatus challenge dan menunggu peninjauan manual",
+        };
+      }
+      if (fraudStatus === "deny") {
+        await prisma.tripPayment.updateMany({
+          where: { id: payment.id, status: { not: "SUCCESS" } },
+          data: { status: "FAILED" },
+        });
+        const refreshed = await prisma.tripPayment.findUnique({ where: { id: payment.id } });
+        return {
+          reconciled: true,
+          status: "FAILED",
+          payment: refreshed || payment,
+          canRetry: true,
+          message: "Transaksi kartu kredit ditolak oleh sistem fraud (deny)",
+        };
+      }
+      if (fraudStatus !== "accept") {
+        return {
+          reconciled: false,
+          status: "UNCERTAIN",
+          payment,
+          canRetry: false,
+          message: `Status fraud tidak dikenal untuk capture: ${fraudStatus}`,
+        };
+      }
+    }
+
+    // Untuk settlement: jika ada fraud_status, tolak jika challenge atau deny
+    if (txStatus === "settlement" && (fraudStatus === "challenge" || fraudStatus === "deny")) {
+      return {
+        reconciled: false,
+        status: "UNCERTAIN",
+        payment,
+        canRetry: false,
+        message: `Transaksi settlement ditandai ${fraudStatus} oleh sistem fraud`,
+      };
+    }
+
+    // Konfirmasi pembayaran berhasil via confirmTripPayment (idempoten & row-lock aman)
+    const confirmRes = await confirmTripPayment({
+      midtransOrderId,
+      midtransTransactionId: data.transaction_id,
+      grossAmount: receivedAmount,
+      paymentMethod: data.payment_type || payment.paymentMethod || undefined,
+      rawWebhook: (data as unknown) as Prisma.InputJsonValue,
+    });
+
+    return {
+      reconciled: true,
+      status: "SUCCESS",
+      payment: confirmRes.payment,
+      booking: confirmRes.booking,
+      alreadyProcessed: confirmRes.alreadyProcessed,
+      message: "Pembayaran berhasil direkonsiliasi menjadi sukses",
+    };
+  }
+
+  // Kasus B: Pending -> Masih menunggu pembayaran
+  if (txStatus === "pending") {
+    const va = data.va_numbers?.[0];
+    const resolvedVa = va?.va_number || data.permata_va_number || payment.vaNumber || null;
+    const resolvedBank = va?.bank || payment.bank || null;
+    const resolvedBillKey = data.bill_key || payment.billKey || null;
+    const resolvedBillerCode = data.bill_code || payment.billerCode || null;
+    const resolvedTxId = data.transaction_id || payment.midtransTransactionId || null;
+
+    await prisma.tripPayment.updateMany({
+      where: { id: payment.id, status: { not: "SUCCESS" } },
+      data: {
+        status: "PENDING",
+        midtransTransactionId: resolvedTxId,
+        vaNumber: resolvedVa,
+        bank: resolvedBank,
+        billKey: resolvedBillKey,
+        billerCode: resolvedBillerCode,
+        paymentInstructions: ((data || payment.paymentInstructions) as unknown) as Prisma.InputJsonValue,
+      },
+    });
+
+    const refreshed = await prisma.tripPayment.findUnique({ where: { id: payment.id } });
+    return {
+      reconciled: true,
+      status: "PENDING",
+      payment: refreshed || payment,
+      canRetry: false,
+      message: "Transaksi aktif dan menunggu pembayaran di gateway",
+    };
+  }
+
+  // Kasus C: Expire -> Kedaluwarsa
+  if (txStatus === "expire") {
+    await prisma.tripPayment.updateMany({
+      where: { id: payment.id, status: { not: "SUCCESS" } },
+      data: {
+        status: "EXPIRED",
+        midtransTransactionId: data.transaction_id || payment.midtransTransactionId,
+      },
+    });
+    const refreshed = await prisma.tripPayment.findUnique({ where: { id: payment.id } });
+    return {
+      reconciled: true,
+      status: "EXPIRED",
+      payment: refreshed || payment,
+      canRetry: true,
+      message: "Transaksi telah kedaluwarsa di gateway",
+    };
+  }
+
+  // Kasus D: Cancel atau Deny -> Dibatalkan / ditolak
+  if (txStatus === "cancel" || txStatus === "deny") {
+    const newStatus = txStatus === "cancel" ? "CANCELLED" : "FAILED";
+    await prisma.tripPayment.updateMany({
+      where: { id: payment.id, status: { not: "SUCCESS" } },
+      data: {
+        status: newStatus,
+        midtransTransactionId: data.transaction_id || payment.midtransTransactionId,
+      },
+    });
+    const refreshed = await prisma.tripPayment.findUnique({ where: { id: payment.id } });
+    return {
+      reconciled: true,
+      status: newStatus,
+      payment: refreshed || payment,
+      canRetry: true,
+      message: `Transaksi berstatus ${newStatus} di gateway`,
+    };
+  }
+
+  // Kasus default jika status tidak dikenal
+  return {
+    reconciled: false,
+    status: "UNCERTAIN",
+    payment,
+    canRetry: false,
+    message: `Status gateway tidak dikenal: ${txStatus}`,
+  };
 }
 
 // =============================================================================
@@ -578,7 +1429,12 @@ export function calculateTripRefundAmount(
   }
 
   // Tentukan persentase refund untuk dana yang memenuhi syarat refund
-  const percentage = diffDays >= 10 ? 100 : 50;
+  // Aturan Final Bisnis:
+  // - Pembatalan sebelum H-10 (diffDays > 10): 100%
+  // - Pembatalan tepat H-10 (diffDays == 10): 50%
+  // - Pembatalan kurang dari H-10 (diffDays < 10): 50%
+  // - Uang muka (DP) bersifat non-refundable (0%)
+  const percentage = diffDays > 10 ? 100 : 50;
 
   // Untuk pemesanan DP yang sudah melunasi: refund dihitung dari porsi pelunasan (refundableBase)
   // Untuk pemesanan pembayaran penuh: refund dihitung dari total pembayaran (paid)
@@ -590,7 +1446,7 @@ export function calculateTripRefundAmount(
 
   const explanation = booking.isDeposit
     ? `Pembatalan dilakukan ${diffDays} hari sebelum keberangkatan (${
-        diffDays >= 10 ? "sebelum H-10" : "H-10 atau kurang"
+        diffDays > 10 ? "sebelum H-10" : "tepat atau kurang dari H-10"
       }). Uang muka (DP Rp${deposit.toLocaleString(
         "id-ID"
       )}) bersifat non-refundable. Dana pelunasan (Rp${refundableBase.toLocaleString(
@@ -599,7 +1455,7 @@ export function calculateTripRefundAmount(
         "id-ID"
       )}).`
     : `Pembatalan dilakukan ${diffDays} hari sebelum keberangkatan (${
-        diffDays >= 10 ? "sebelum H-10" : "H-10 atau kurang"
+        diffDays > 10 ? "sebelum H-10" : "tepat atau kurang dari H-10"
       }). Memenuhi syarat pengembalian dana ${percentage}%.`;
 
   return {
@@ -968,6 +1824,7 @@ export interface TripDetailData {
   highlights: string[];
   termsAndConditions: string | null;
   cancellationPolicy: string | null;
+  depositConfig: TripDepositConfig;
   coverImage: string;
   rating: number;
   reviewCount: number;
@@ -1175,8 +2032,9 @@ export async function getPublishedTripBySlug(
     includes: trip.includes,
     excludes: trip.excludes,
     highlights: trip.highlights,
-    termsAndConditions: trip.termsAndConditions,
+    termsAndConditions: stripDepositConfigTag(trip.termsAndConditions),
     cancellationPolicy: trip.cancellationPolicy,
+    depositConfig: parseTripDepositConfig(trip.termsAndConditions),
     coverImage: trip.coverImage,
     rating: trip.rating,
     reviewCount: trip.reviewCount,

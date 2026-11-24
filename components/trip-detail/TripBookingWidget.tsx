@@ -17,6 +17,10 @@ interface TripBookingWidgetProps {
   meetingPointName: string;
   schedules: TripDetailScheduleItem[];
   packageTiers: TripDetailTierItem[];
+  depositConfig?: {
+    type: "PERCENTAGE" | "FIXED";
+    value: number;
+  };
 }
 
 export function TripBookingWidget({
@@ -26,6 +30,7 @@ export function TripBookingWidget({
   meetingPointName,
   schedules,
   packageTiers,
+  depositConfig,
 }: TripBookingWidgetProps) {
   const router = useRouter();
   const { user } = useAuth();
@@ -116,9 +121,24 @@ export function TripBookingWidget({
   }, [activeSchedule, mountTime]);
 
   const [isDeposit, setIsDeposit] = useState<boolean>(false);
+
+  const dpConfig = useMemo(() => {
+    return depositConfig || { type: "PERCENTAGE" as const, value: 50 };
+  }, [depositConfig]);
+
   const depositAmount = useMemo(() => {
-    return Math.round(totalPrice * 0.3);
-  }, [totalPrice]);
+    if (dpConfig.type === "FIXED") {
+      return Math.min(totalPrice, Math.round(dpConfig.value));
+    }
+    return Math.round(totalPrice * (dpConfig.value / 100));
+  }, [totalPrice, dpConfig]);
+
+  const depositLabel = useMemo(() => {
+    if (dpConfig.type === "FIXED") {
+      return `Uang Muka (DP Rp${dpConfig.value.toLocaleString("id-ID")})`;
+    }
+    return `Uang Muka (DP ${dpConfig.value}%)`;
+  }, [dpConfig]);
 
   // Form Fields State initialized from current user if present
   const [customerName, setCustomerName] = useState<string>(() => user?.name || "");
@@ -596,7 +616,7 @@ export function TripBookingWidget({
                     <p className="font-bold text-slate-900">Status Pembayaran:</p>
                     <p>
                       {successBooking.isDeposit
-                        ? `Uang Muka (DP 30%): ${formatIDR(successBooking.depositAmount || 0)} (Total: ${formatIDR(successBooking.totalAmount)})`
+                        ? `${depositLabel}: ${formatIDR(successBooking.depositAmount || 0)} (Total: ${formatIDR(successBooking.totalAmount)})`
                         : `Total Pembayaran: ${formatIDR(successBooking.totalAmount)}`}
                     </p>
                     <p className="text-slate-500 text-[11px] mt-1">
@@ -687,7 +707,7 @@ export function TripBookingWidget({
                             : "border-slate-200 bg-white text-slate-700 hover:border-slate-300"
                         }`}
                       >
-                        <div>Uang Muka (DP 30%)</div>
+                        <div>{depositLabel}</div>
                         <div className="text-[11px] font-semibold text-slate-500 mt-0.5">
                           {formatIDR(depositAmount)}
                         </div>

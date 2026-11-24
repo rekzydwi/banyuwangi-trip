@@ -86,7 +86,7 @@ export function AdminSidebar({ admin, currentPath = "/admin" }: AdminSidebarProp
       {/* ─── Mobile Top App Bar (Visible only on < md screens) ─── */}
       <header className="md:hidden bg-[#1B3A4B] border-b border-[#274454] px-4 py-3 flex items-center justify-between sticky top-0 z-40 text-white shadow-md">
         <Link href="/admin" className="flex items-center gap-2">
-          <BrandLogo variant="light" size="sm" />
+          <BrandLogo variant="light" size="sm" asLink={false} />
           <span className="text-[10px] text-[#3B9ECF] font-semibold uppercase tracking-wider bg-[#274454] border border-[#3B9ECF]/30 px-1.5 py-0.5 rounded ml-1">
             Admin
           </span>
@@ -132,7 +132,7 @@ export function AdminSidebar({ admin, currentPath = "/admin" }: AdminSidebarProp
         {/* Brand Header */}
         <div className="p-4 border-b border-[#274454] flex items-center justify-between">
           <Link href="/admin" onClick={() => setMobileOpen(false)} className="flex items-center gap-2 group">
-            <BrandLogo variant="light" size="sm" />
+            <BrandLogo variant="light" size="sm" asLink={false} />
             <span className="text-[10px] font-bold tracking-wider uppercase text-[#3B9ECF] bg-[#274454] border border-[#3B9ECF]/30 px-1.5 py-0.5 rounded">
               Admin
             </span>

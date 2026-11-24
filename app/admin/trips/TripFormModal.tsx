@@ -39,6 +39,8 @@ export interface TripFormData {
   highlights: string[];
   termsAndConditions: string;
   cancellationPolicy: string;
+  depositType?: "PERCENTAGE" | "FIXED";
+  depositValue?: number;
   coverImage: string;
   status: "DRAFT" | "PUBLISHED";
   isFeatured: boolean;
@@ -97,6 +99,8 @@ export function TripFormModal({
     highlights: [],
     termsAndConditions: "",
     cancellationPolicy: "",
+    depositType: "PERCENTAGE",
+    depositValue: 50,
     coverImage: "",
     status: "DRAFT",
     isFeatured: false,
@@ -144,6 +148,8 @@ export function TripFormModal({
           highlights: Array.isArray(initialData.highlights) ? initialData.highlights : [],
           termsAndConditions: initialData.termsAndConditions || "",
           cancellationPolicy: initialData.cancellationPolicy || "",
+          depositType: initialData.depositType || "PERCENTAGE",
+          depositValue: initialData.depositValue !== undefined ? Number(initialData.depositValue) : 50,
           coverImage: initialData.coverImage || "",
           status: initialData.status === "PUBLISHED" ? "PUBLISHED" : "DRAFT",
           isFeatured: Boolean(initialData.isFeatured),
@@ -301,6 +307,24 @@ export function TripFormModal({
       return;
     }
 
+    if (formData.depositType === "PERCENTAGE") {
+      const val = Number(formData.depositValue);
+      if (isNaN(val) || val <= 0 || val > 100) {
+        setErrorBanner("Persentase DP harus lebih dari 0% dan maksimal 100%.");
+        setActiveTab("policy");
+        setSubmitting(false);
+        return;
+      }
+    } else if (formData.depositType === "FIXED") {
+      const val = Number(formData.depositValue);
+      if (isNaN(val) || val <= 0) {
+        setErrorBanner("Nominal DP tetap harus lebih dari Rp0.");
+        setActiveTab("policy");
+        setSubmitting(false);
+        return;
+      }
+    }
+
     try {
       const url = isEdit
         ? `/api/admin/trips/${formData.id}`
@@ -330,6 +354,8 @@ export function TripFormModal({
         highlights: formData.highlights,
         termsAndConditions: formData.termsAndConditions.trim() || undefined,
         cancellationPolicy: formData.cancellationPolicy.trim() || undefined,
+        depositType: formData.depositType || "PERCENTAGE",
+        depositValue: Number(formData.depositValue) || 50,
         coverImage: formData.coverImage.trim(),
         status: formData.status,
         isFeatured: formData.isFeatured,
@@ -1092,6 +1118,129 @@ export function TripFormModal({
           {/* TAB 4: KEBIJAKAN & SEO */}
           {activeTab === "policy" && (
             <div className="space-y-4">
+              {/* Konfigurasi DP Fleksibel oleh Admin */}
+              <div className="p-4 rounded-2xl bg-sky-50/70 border border-sky-200/80 space-y-3">
+                <div>
+                  <h4 className="text-xs font-bold text-sky-950 uppercase tracking-wide">
+                    Ketentuan Uang Muka (DP Paket Wisata)
+                  </h4>
+                  <p className="text-[11px] text-sky-800">
+                    Tentukan skema pembayaran uang muka untuk pemesanan paket ini.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-700 mb-1">
+                      Jenis DP
+                    </label>
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setFormData((p) => ({
+                            ...p,
+                            depositType: "PERCENTAGE",
+                            depositValue:
+                              p.depositType === "PERCENTAGE" ? p.depositValue : 50,
+                          }))
+                        }
+                        className={`px-3 py-2 rounded-xl text-xs font-bold border transition text-center cursor-pointer ${
+                          (formData.depositType || "PERCENTAGE") === "PERCENTAGE"
+                            ? "bg-sky-600 text-white border-sky-600 shadow-xs"
+                            : "bg-white text-slate-700 border-slate-300 hover:bg-slate-50"
+                        }`}
+                      >
+                        Persentase (%)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setFormData((p) => ({
+                            ...p,
+                            depositType: "FIXED",
+                            depositValue:
+                              p.depositType === "FIXED" ? p.depositValue : 500000,
+                          }))
+                        }
+                        className={`px-3 py-2 rounded-xl text-xs font-bold border transition text-center cursor-pointer ${
+                          formData.depositType === "FIXED"
+                            ? "bg-sky-600 text-white border-sky-600 shadow-xs"
+                            : "bg-white text-slate-700 border-slate-300 hover:bg-slate-50"
+                        }`}
+                      >
+                        Nominal Tetap (Rp)
+                      </button>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="trip-dp-val"
+                      className="block text-xs font-semibold text-slate-700 mb-1"
+                    >
+                      {formData.depositType === "FIXED"
+                        ? "Nominal DP Tetap (Rp)"
+                        : "Persentase DP (%)"}
+                    </label>
+                    <input
+                      id="trip-dp-val"
+                      type="number"
+                      min={1}
+                      max={
+                        (formData.depositType || "PERCENTAGE") === "PERCENTAGE"
+                          ? 100
+                          : undefined
+                      }
+                      value={
+                        formData.depositValue ??
+                        (formData.depositType === "FIXED" ? 500000 : 50)
+                      }
+                      onChange={(e) =>
+                        setFormData((p) => ({
+                          ...p,
+                          depositValue: parseFloat(e.target.value) || 0,
+                        }))
+                      }
+                      className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm text-slate-900 focus:outline-sky-500 focus:ring-1 focus:ring-sky-500 font-semibold"
+                    />
+                  </div>
+                </div>
+
+                <div className="p-3 bg-white/80 rounded-xl border border-sky-100 text-[11px] text-slate-600 space-y-1">
+                  {formData.depositType === "FIXED" ? (
+                    <p>
+                      📌 <strong>DP Nominal Tetap:</strong> Berlaku{" "}
+                      <strong>PER BOOKING</strong> (tidak dikalikan jumlah peserta).
+                      (Contoh: total booking 3 orang Rp4.500.000 → DP Rp
+                      {(formData.depositValue || 0).toLocaleString("id-ID")}, sisa
+                      pelunasan Rp
+                      {Math.max(
+                        0,
+                        4500000 - (formData.depositValue || 0)
+                      ).toLocaleString("id-ID")}
+                      ).
+                    </p>
+                  ) : (
+                    <p>
+                      💡 <strong>DP Persentase:</strong> Buyer membayar{" "}
+                      <strong>{formData.depositValue || 0}%</strong> dari total biaya
+                      reservasi. (Contoh: total booking Rp4.500.000 → DP Rp
+                      {(
+                        (4500000 * (formData.depositValue || 0)) /
+                        100
+                      ).toLocaleString("id-ID")}
+                      , sisa pelunasan Rp
+                      {(
+                        4500000 -
+                        (4500000 * (formData.depositValue || 0)) / 100
+                      ).toLocaleString("id-ID")}
+                      ).
+                    </p>
+                  )}
+                </div>
+              </div>
+
               <div>
                 <label
                   htmlFor="trip-terms"

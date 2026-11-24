@@ -27,7 +27,10 @@ interface BookingPaymentDetail {
   paymentMethod: string | null;
   vaNumber: string | null;
   bank: string | null;
+  billerCode?: string | null;
+  billKey?: string | null;
   qrUrl: string | null;
+  qrString?: string | null;
   expiryTime: string | null;
   paidAt: string | null;
   createdAt: string;
@@ -56,6 +59,11 @@ interface BuyerBooking {
   isLastMinute: boolean;
   isDeposit: boolean;
   depositAmount: number | string;
+  settlementDueDate?: string | null;
+  settlementAllowed?: boolean;
+  settlementActivatedAt?: string | null;
+  settlementDeadline?: string | null;
+  reservationExpiresAt?: string | null;
   customerName: string;
   customerEmail: string;
   customerPhone: string;
@@ -91,6 +99,45 @@ const STATUS_TABS = [
   { label: "Dibatalkan", value: "CANCELLED" },
 ];
 
+const PAYMENT_METHODS = [
+  {
+    id: "qris",
+    name: "QRIS",
+    description: "Scan instan via BCA Mobile, Livin, GoPay, ShopeePay, OVO, Dana",
+    badge: "Instan & Praktis",
+  },
+  {
+    id: "bca_va",
+    name: "BCA Virtual Account",
+    description: "Transfer via BCA Mobile, myBCA, KlikBCA, atau ATM BCA",
+    badge: "Otomatis",
+  },
+  {
+    id: "bni_va",
+    name: "BNI Virtual Account",
+    description: "Transfer via BNI Mobile Banking, Internet Banking, atau ATM BNI",
+    badge: "Otomatis",
+  },
+  {
+    id: "bri_va",
+    name: "BRI Virtual Account (BRIVA)",
+    description: "Transfer via BRImo, Internet Banking BRI, atau ATM BRI",
+    badge: "Otomatis",
+  },
+  {
+    id: "permata_va",
+    name: "Permata Virtual Account",
+    description: "Transfer via PermataMobile X atau ATM",
+    badge: "Otomatis",
+  },
+  {
+    id: "mandiri_va",
+    name: "Mandiri Bill Payment",
+    description: "Pembayaran via Livin' by Mandiri (E-Channel)",
+    badge: "Otomatis",
+  },
+];
+
 function BookingsListContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -113,6 +160,202 @@ function BookingsListContent() {
 
   // Expanded booking item ID for viewing full details inline without broken links
   const [expandedId, setExpandedId] = useState<string | null>(null);
+
+  // Modal Pembayaran State
+  const [payModalBooking, setPayModalBooking] = useState<BuyerBooking | null>(null);
+  const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<string>("qris");
+  const [paySubmitting, setPaySubmitting] = useState<boolean>(false);
+  const [payError, setPayError] = useState<string | null>(null);
+  const [paymentResult, setPaymentResult] = useState<{
+    paymentId?: string;
+    orderId?: string;
+    grossAmount: number;
+    paymentMethod: string;
+    paymentType?: string;
+    vaNumber?: string | null;
+    bank?: string | null;
+    billerCode?: string | null;
+    billKey?: string | null;
+    qrUrl?: string | null;
+    qrString?: string | null;
+    deepLinkUrl?: string | null;
+    expiryTime?: string | null;
+  } | null>(null);
+  const [copyFeedback, setCopyFeedback] = useState<string | null>(null);
+  const [payCheckSuccess, setPayCheckSuccess] = useState<string | null>(null);
+
+  const openPayModal = (booking: BuyerBooking) => {
+    setPayModalBooking(booking);
+    setPayError(null);
+    setCopyFeedback(null);
+    setPayCheckSuccess(null);
+
+    // Cek apakah booking ini sudah memiliki catatan payment aktif yang belum kedaluwarsa sesuai tujuan (DP vs Settlement)
+    const isSettlement = booking.paymentStatus === "PARTIALLY_PAID";
+    const activePendingPayment = booking.payments?.find(
+      (p) =>
+        p.status === "PENDING" &&
+        (isSettlement
+          ? p.purpose === "SETTLEMENT"
+          : p.purpose === "DOWN_PAYMENT" || p.purpose === "FULL_PAYMENT") &&
+        (!p.expiryTime || new Date(p.expiryTime).getTime() > Date.now())
+    );
+
+    if (activePendingPayment) {
+      setSelectedPaymentMethod(activePendingPayment.paymentMethod || "qris");
+      setPaymentResult({
+        paymentId: activePendingPayment.id,
+        paymentMethod: activePendingPayment.paymentMethod || "qris",
+        grossAmount: Number(activePendingPayment.amount),
+        vaNumber: activePendingPayment.vaNumber,
+        bank: activePendingPayment.bank,
+        billerCode: activePendingPayment.billerCode,
+        billKey: activePendingPayment.billKey,
+        qrUrl: activePendingPayment.qrUrl,
+        qrString: activePendingPayment.qrString,
+        expiryTime: activePendingPayment.expiryTime,
+      });
+    } else {
+      setSelectedPaymentMethod("qris");
+      setPaymentResult(null);
+    }
+  };
+
+  const handleInitiatePayment = async (methodToUse?: string) => {
+    if (!payModalBooking) return;
+    const method = methodToUse || selectedPaymentMethod;
+    try {
+      setPaySubmitting(true);
+      setPayError(null);
+      setPayCheckSuccess(null);
+
+      const res = await fetch(
+        `/api/trips/bookings/${payModalBooking.orderNumber}/payment`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "include",
+          body: JSON.stringify({
+            paymentMethod: method,
+            paymentScheme: payModalBooking.isDeposit ? "DEPOSIT" : "FULL",
+            isDeposit: payModalBooking.isDeposit,
+          }),
+        }
+      );
+
+      const json = await res.json().catch(() => null);
+
+      if (!res.ok) {
+        throw new Error(json?.error || "Gagal membuat instruksi pembayaran");
+      }
+
+      setPaymentResult(json.data);
+      void fetchBookings();
+    } catch (err: unknown) {
+      setPayError(
+        err instanceof Error
+          ? err.message
+          : "Terjadi kesalahan saat memproses pembayaran."
+      );
+    } finally {
+      setPaySubmitting(false);
+    }
+  };
+
+  const handleCheckPaymentStatus = async () => {
+    if (!payModalBooking) return;
+    try {
+      setPaySubmitting(true);
+      setPayError(null);
+      setPayCheckSuccess(null);
+
+      // Panggil endpoint sinkronisasi rekonsiliasi pembayaran Midtrans
+      let updatedBooking: BuyerBooking | null = null;
+      let feedbackMessage = "";
+
+      const syncRes = await fetch(
+        `/api/trips/bookings/${payModalBooking.orderNumber}/sync-payment`,
+        {
+          method: "POST",
+          credentials: "include",
+          cache: "no-store",
+        }
+      );
+      const syncJson = await syncRes.json().catch(() => null);
+
+      if (syncRes.ok && syncJson?.data) {
+        updatedBooking = syncJson.data as BuyerBooking;
+        feedbackMessage = syncJson.message || "";
+      } else {
+        // Fallback panggil GET booking yang juga menjalankan auto-reconcile
+        const getRes = await fetch(
+          `/api/trips/bookings/${payModalBooking.orderNumber}`,
+          {
+            method: "GET",
+            credentials: "include",
+            cache: "no-store",
+          }
+        );
+        const getJson = await getRes.json().catch(() => null);
+        if (getRes.ok && getJson?.data) {
+          updatedBooking = getJson.data as BuyerBooking;
+          feedbackMessage = getJson.reconciliation?.message || "";
+        }
+      }
+
+      if (updatedBooking) {
+        setPayModalBooking(updatedBooking);
+        await fetchBookings();
+
+        if (
+          updatedBooking.status === "CONFIRMED" ||
+          updatedBooking.paymentStatus === "FULLY_PAID" ||
+          updatedBooking.paymentStatus === "PARTIALLY_PAID"
+        ) {
+          setPayCheckSuccess(
+            feedbackMessage ||
+              "Pembayaran Anda telah diverifikasi! Pesanan Anda kini telah dikonfirmasi."
+          );
+        } else if (
+          updatedBooking.status === "EXPIRED" ||
+          syncJson?.reconciliation?.status === "EXPIRED"
+        ) {
+          setPayError("Waktu pembayaran telah kedaluwarsa di Midtrans.");
+        } else if (
+          updatedBooking.status === "CANCELLED" ||
+          syncJson?.reconciliation?.status === "FAILED" ||
+          syncJson?.reconciliation?.status === "CANCELLED"
+        ) {
+          setPayError("Pembayaran dibatalkan atau ditolak di Midtrans.");
+        } else {
+          setPayCheckSuccess(
+            feedbackMessage ||
+              "Pembayaran belum terdeteksi di sistem Midtrans. Silakan selesaikan pembayaran sesuai petunjuk."
+          );
+        }
+      } else {
+        setPayError(
+          syncJson?.error ||
+            "Gagal memeriksa status pembayaran. Pastikan koneksi internet Anda stabil."
+        );
+      }
+    } catch (err) {
+      console.error(err);
+      setPayError("Terjadi kesalahan saat memeriksa status pembayaran.");
+    } finally {
+      setPaySubmitting(false);
+    }
+  };
+
+  const handleCopyText = (text: string, label: string) => {
+    if (typeof navigator !== "undefined" && navigator.clipboard) {
+      navigator.clipboard.writeText(text);
+      setCopyFeedback(label);
+      setTimeout(() => {
+        setCopyFeedback((prev) => (prev === label ? null : prev));
+      }, 2000);
+    }
+  };
 
   // Modal Pembatalan State
   const [cancelModalBooking, setCancelModalBooking] = useState<BuyerBooking | null>(null);
@@ -506,29 +749,97 @@ function BookingsListContent() {
                     </div>
                   </div>
 
-                  {/* Sisi Kanan: Harga & Toggle Detail */}
-                  <div className="flex md:flex-col items-center md:items-end justify-between md:justify-center pt-3 md:pt-0 border-t md:border-t-0 border-slate-100 shrink-0">
-                    <div>
-                      <span className="text-[11px] text-slate-400 block md:text-right">Total Tagihan:</span>
-                      <div className="text-base sm:text-lg font-extrabold text-primary-700 md:text-right">
+                  {/* Sisi Kanan: Rincian Biaya, Status Pembayaran & Aksi Bayar */}
+                  <div className="flex flex-col items-start md:items-end justify-between pt-3 md:pt-0 border-t md:border-t-0 border-slate-100 shrink-0 gap-2.5 min-w-[210px]">
+                    <div className="space-y-0.5 text-left md:text-right w-full">
+                      <span className="text-[10px] text-slate-400 block uppercase tracking-wider font-bold">
+                        Rincian Biaya
+                      </span>
+                      <div className="text-base sm:text-lg font-extrabold text-slate-900">
                         {formatIDR(booking.totalAmount)}
                       </div>
                       {booking.isDeposit && (
-                        <span className="text-[10px] text-amber-700 font-medium block md:text-right">
-                          DP: {formatIDR(booking.depositAmount)}
+                        <div className="text-[11px] font-semibold text-sky-700">
+                          Uang Muka (DP): {formatIDR(booking.depositAmount)}
+                        </div>
+                      )}
+                      <div className="text-[11px] text-slate-500">
+                        Sudah Bayar: <span className="font-semibold text-slate-700">{formatIDR(booking.paidAmount)}</span>
+                      </div>
+                      <div className="text-[11px] text-slate-500">
+                        Sisa Tagihan: <span className="font-semibold text-slate-700">{formatIDR(Math.max(0, Number(booking.totalAmount) - Number(booking.paidAmount)))}</span>
+                      </div>
+                      {booking.paymentStatus === "PARTIALLY_PAID" && !booking.settlementDeadline && (
+                        <span className="text-[10px] text-amber-700 font-medium block italic mt-0.5">
+                          * Batas waktu pelunasan belum ditetapkan oleh admin
+                        </span>
+                      )}
+                      {booking.paymentStatus === "PARTIALLY_PAID" && booking.settlementDeadline && new Date(booking.settlementDeadline) < new Date() && (
+                        <span className="text-[10px] text-rose-600 font-medium block italic mt-0.5">
+                          * Batas waktu pelunasan telah terlewati ({formatDate(booking.settlementDeadline)})
+                        </span>
+                      )}
+                      {booking.paymentStatus === "PARTIALLY_PAID" && booking.settlementDeadline && new Date(booking.settlementDeadline) >= new Date() && (
+                        <span className="text-[10px] text-emerald-700 font-medium block italic mt-0.5">
+                          ✓ Pelunasan terbuka hingga {formatDate(booking.settlementDeadline)}
                         </span>
                       )}
                     </div>
 
-                    <button
-                      type="button"
-                      onClick={() => toggleExpand(booking.id)}
-                      className="btn-secondary !text-xs font-semibold py-1.5 px-3 rounded-lg mt-2 cursor-pointer flex items-center gap-1"
-                      aria-expanded={isExpanded}
-                    >
-                      <span>{isExpanded ? "Tutup Rincian" : "Lihat Rincian"}</span>
-                      <span className="transform transition-transform">{isExpanded ? "▴" : "▾"}</span>
-                    </button>
+                    {/* Tombol Aksi */}
+                    <div className="flex items-center gap-2 flex-wrap justify-start md:justify-end w-full">
+                      {/* Tombol Bayar Sekarang jika memenuhi syarat */}
+                      {booking.status === "PENDING_PAYMENT" &&
+                        booking.paymentStatus === "UNPAID" &&
+                        booking.approvalStatus !== "PENDING" &&
+                        booking.approvalStatus !== "REJECTED" && (
+                          <button
+                            type="button"
+                            onClick={() => openPayModal(booking)}
+                            className="bg-sky-500 hover:bg-sky-600 text-white text-xs font-bold py-2 px-3.5 rounded-xl shadow-xs transition cursor-pointer flex items-center gap-1.5"
+                          >
+                            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
+                            </svg>
+                            <span>Bayar Sekarang</span>
+                          </button>
+                        )}
+
+                      {/* Tombol Bayar Pelunasan jika admin sudah mengaktifkan settlement */}
+                      {booking.status === "CONFIRMED" &&
+                        booking.paymentStatus === "PARTIALLY_PAID" &&
+                        booking.settlementDeadline &&
+                        new Date(booking.settlementDeadline) >= new Date() && (
+                          <button
+                            type="button"
+                            onClick={() => openPayModal(booking)}
+                            className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold py-2 px-3.5 rounded-xl shadow-xs transition cursor-pointer flex items-center gap-1.5"
+                          >
+                            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                            <span>Bayar Pelunasan</span>
+                          </button>
+                        )}
+
+                      {/* Notifikasi jika Last-minute dan masih menunggu persetujuan admin */}
+                      {booking.isLastMinute && booking.approvalStatus === "PENDING" && (
+                        <span className="text-[11px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-1.5 rounded-xl flex items-center gap-1">
+                          <span>⏳ Menunggu Persetujuan Admin</span>
+                        </span>
+                      )}
+
+                      {/* Toggle Rincian */}
+                      <button
+                        type="button"
+                        onClick={() => toggleExpand(booking.id)}
+                        className="btn-secondary !text-xs font-semibold py-1.5 px-3 rounded-lg cursor-pointer flex items-center gap-1"
+                        aria-expanded={isExpanded}
+                      >
+                        <span>{isExpanded ? "Tutup Rincian" : "Lihat Rincian"}</span>
+                        <span className="transform transition-transform">{isExpanded ? "▴" : "▾"}</span>
+                      </button>
+                    </div>
                   </div>
                 </div>
 
@@ -619,9 +930,41 @@ function BookingsListContent() {
                       </div>
                     )}
 
-                    {/* Aksi Pembatalan Jika Masih Aktif */}
-                    {(booking.status === "PENDING_PAYMENT" || booking.status === "CONFIRMED") && (
-                      <div className="pt-2 flex justify-end">
+                    {/* Aksi Pembayaran & Pembatalan Jika Masih Aktif */}
+                    <div className="pt-2 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100">
+                      {booking.status === "PENDING_PAYMENT" &&
+                      booking.paymentStatus === "UNPAID" &&
+                      booking.approvalStatus !== "PENDING" &&
+                      booking.approvalStatus !== "REJECTED" ? (
+                        <button
+                          type="button"
+                          onClick={() => openPayModal(booking)}
+                          className="bg-sky-500 hover:bg-sky-600 text-white text-xs font-bold py-1.5 px-3.5 rounded-lg shadow-xs transition cursor-pointer flex items-center gap-1.5"
+                        >
+                          <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
+                          </svg>
+                          <span>Lanjutkan Pembayaran DP</span>
+                        </button>
+                      ) : booking.status === "CONFIRMED" &&
+                        booking.paymentStatus === "PARTIALLY_PAID" &&
+                        booking.settlementDeadline &&
+                        new Date(booking.settlementDeadline) >= new Date() ? (
+                        <button
+                          type="button"
+                          onClick={() => openPayModal(booking)}
+                          className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold py-1.5 px-3.5 rounded-lg shadow-xs transition cursor-pointer flex items-center gap-1.5"
+                        >
+                          <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                          </svg>
+                          <span>Bayar Pelunasan</span>
+                        </button>
+                      ) : (
+                        <div />
+                      )}
+
+                      {(booking.status === "PENDING_PAYMENT" || booking.status === "CONFIRMED") && (
                         <button
                           type="button"
                           onClick={() => openCancelModal(booking)}
@@ -629,8 +972,8 @@ function BookingsListContent() {
                         >
                           Batalkan Pesanan Ini
                         </button>
-                      </div>
-                    )}
+                      )}
+                    </div>
                   </div>
                 )}
               </div>
@@ -750,6 +1093,422 @@ function BookingsListContent() {
                   </button>
                 </div>
               </form>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Modal Pembayaran Pesanan (Midtrans Gateway) */}
+      {payModalBooking && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs animate-fade-in overflow-y-auto"
+        >
+          <div className="bg-white rounded-2xl border border-slate-200 max-w-lg w-full p-5 sm:p-6 shadow-2xl space-y-4 my-8 max-h-[90vh] overflow-y-auto scrollbar-thin">
+            {/* Modal Header */}
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+              <div>
+                <h3 className="text-base sm:text-lg font-bold text-slate-900">
+                  {payModalBooking.paymentStatus === "PARTIALLY_PAID"
+                    ? `Pelunasan Pesanan #${payModalBooking.orderNumber}`
+                    : `Pembayaran Pesanan #${payModalBooking.orderNumber}`}
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  {payModalBooking.tripTitleSnapshot}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPayModalBooking(null)}
+                className="text-slate-400 hover:text-slate-600 p-1 cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+
+            {/* Jika Pembayaran Terverifikasi Berhasil */}
+            {payCheckSuccess &&
+            (payModalBooking.status === "CONFIRMED" ||
+              payModalBooking.paymentStatus === "PARTIALLY_PAID" ||
+              payModalBooking.paymentStatus === "FULLY_PAID") ? (
+              <div className="space-y-4 py-2">
+                <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-center space-y-2">
+                  <div className="w-12 h-12 bg-emerald-100 text-emerald-700 rounded-full flex items-center justify-center mx-auto text-xl font-bold">
+                    ✓
+                  </div>
+                  <h4 className="text-base font-extrabold text-emerald-950">
+                    Pembayaran Berhasil Diverifikasi!
+                  </h4>
+                  <p className="text-xs text-emerald-800 leading-relaxed">
+                    {payCheckSuccess}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPayModalBooking(null);
+                    void fetchBookings();
+                  }}
+                  className="w-full btn-primary text-xs font-bold py-2.5 rounded-xl cursor-pointer"
+                >
+                  Selesai
+                </button>
+              </div>
+            ) : paymentResult ? (
+              /* Instruksi Pembayaran Aktif yang Dihasilkan Midtrans */
+              <div className="space-y-4">
+                {/* Nominal Tagihan Card */}
+                <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 text-center space-y-1">
+                  <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">
+                    {payModalBooking.paymentStatus === "PARTIALLY_PAID"
+                      ? "Nominal Pelunasan Sisa Tagihan"
+                      : payModalBooking.isDeposit
+                      ? "Nominal Uang Muka (DP 50%)"
+                      : "Total Pembayaran"}
+                  </span>
+                  <div className="text-2xl font-black text-slate-900 tracking-tight">
+                    {formatIDR(paymentResult.grossAmount)}
+                  </div>
+                  <span className="text-[10px] text-amber-700 font-medium block">
+                    * Mohon transfer tepat sesuai nominal hingga digit terakhir
+                  </span>
+                  {paymentResult.expiryTime && (
+                    <span className="text-[11px] text-slate-500 block pt-1">
+                      Batas Waktu: <strong>{formatDate(paymentResult.expiryTime)}</strong>
+                    </span>
+                  )}
+                </div>
+
+                {/* Render Instruksi sesuai Metode */}
+                {paymentResult.qrUrl ? (
+                  /* QRIS */
+                  <div className="bg-white border border-slate-200 rounded-xl p-4 text-center space-y-3">
+                    <span className="text-xs font-bold text-slate-900 block">
+                      Scan QRIS Menggunakan Aplikasi E-Wallet / Mobile Banking
+                    </span>
+                    <div className="relative w-56 h-56 mx-auto bg-white p-2 border border-slate-200 rounded-xl shadow-xs">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={paymentResult.qrUrl}
+                        alt="Kode QRIS Pembayaran"
+                        className="w-full h-full object-contain"
+                      />
+                    </div>
+                    <p className="text-[11px] text-slate-500 max-w-xs mx-auto leading-relaxed">
+                      Buka aplikasi BCA Mobile, Livin&apos; by Mandiri, GoPay, OVO, ShopeePay, atau m-Banking apa pun, lalu arahkan kamera ke kode QR di atas.
+                    </p>
+                  </div>
+                ) : paymentResult.vaNumber && !paymentResult.billerCode ? (
+                  /* Virtual Account (BCA / BNI / BRI / Permata) */
+                  <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold text-slate-900">
+                        Nomor Virtual Account ({paymentResult.bank?.toUpperCase() || paymentResult.paymentMethod.replace("_va", "").toUpperCase()})
+                      </span>
+                      <span className="text-[10px] font-semibold px-2 py-0.5 rounded bg-sky-50 text-sky-700 border border-sky-200">
+                        Verifikasi Otomatis
+                      </span>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 p-3 bg-slate-50 rounded-xl border border-slate-200">
+                      <span className="font-mono text-base sm:text-lg font-black text-slate-900 tracking-wider">
+                        {paymentResult.vaNumber}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleCopyText(paymentResult.vaNumber!, "va")}
+                        className="btn-secondary !text-xs font-bold py-1.5 px-3 rounded-lg cursor-pointer"
+                      >
+                        {copyFeedback === "va" ? "✓ Tersalin!" : "Salin"}
+                      </button>
+                    </div>
+
+                    <div className="text-[11px] text-slate-500 space-y-1">
+                      <p className="font-semibold text-slate-700">Panduan Pembayaran:</p>
+                      <ol className="list-decimal list-inside space-y-0.5 text-[11px]">
+                        <li>Buka aplikasi Mobile Banking atau ATM bank pilihan Anda.</li>
+                        <li>Pilih menu <strong>Transfer &gt; Virtual Account</strong>.</li>
+                        <li>Masukkan nomor Virtual Account di atas.</li>
+                        <li>Pastikan nama dan nominal tagihan sesuai, lalu selesaikan transaksi.</li>
+                      </ol>
+                    </div>
+                  </div>
+                ) : paymentResult.billerCode && paymentResult.billKey ? (
+                  /* Mandiri Bill Payment (E-Channel) */
+                  <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-3">
+                    <span className="text-xs font-bold text-slate-900 block">
+                      Mandiri Bill Payment (E-Channel)
+                    </span>
+
+                    <div className="space-y-2">
+                      <div className="flex items-center justify-between p-2.5 bg-slate-50 rounded-lg border border-slate-200">
+                        <div>
+                          <span className="text-[10px] text-slate-400 block">Kode Perusahaan (Biller Code):</span>
+                          <span className="font-mono text-sm font-bold text-slate-800">
+                            {paymentResult.billerCode}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handleCopyText(paymentResult.billerCode!, "biller")}
+                          className="btn-secondary !text-xs py-1 px-2.5 rounded cursor-pointer"
+                        >
+                          {copyFeedback === "biller" ? "✓ Tersalin!" : "Salin"}
+                        </button>
+                      </div>
+
+                      <div className="flex items-center justify-between p-2.5 bg-slate-50 rounded-lg border border-slate-200">
+                        <div>
+                          <span className="text-[10px] text-slate-400 block">Kode Pembayaran (Bill Key):</span>
+                          <span className="font-mono text-sm font-bold text-slate-800">
+                            {paymentResult.billKey}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handleCopyText(paymentResult.billKey!, "key")}
+                          className="btn-secondary !text-xs py-1 px-2.5 rounded cursor-pointer"
+                        >
+                          {copyFeedback === "key" ? "✓ Tersalin!" : "Salin"}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ) : null}
+
+                {/* Notifikasi feedback verifikasi */}
+                {payCheckSuccess && (
+                  <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
+                    {payCheckSuccess}
+                  </div>
+                )}
+
+                {/* Actions */}
+                <div className="space-y-2 pt-2">
+                  <button
+                    type="button"
+                    disabled={paySubmitting}
+                    onClick={handleCheckPaymentStatus}
+                    className="w-full bg-sky-500 hover:bg-sky-600 text-white text-xs sm:text-sm font-bold py-2.5 rounded-xl shadow-xs transition cursor-pointer flex items-center justify-center gap-2 disabled:opacity-50"
+                  >
+                    {paySubmitting ? (
+                      <>
+                        <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                        <span>Memeriksa Status...</span>
+                      </>
+                    ) : (
+                      <span>Cek Status Pembayaran</span>
+                    )}
+                  </button>
+
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setPaymentResult(null)}
+                      className="flex-1 btn-secondary text-xs font-semibold py-2 px-3 rounded-xl cursor-pointer text-center"
+                    >
+                      Pilih Metode Lain
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPayModalBooking(null);
+                        void fetchBookings();
+                      }}
+                      className="btn-secondary text-xs font-semibold py-2 px-4 rounded-xl cursor-pointer"
+                    >
+                      Tutup
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              /* Form Pemilihan Metode Pembayaran */
+              <div className="space-y-4">
+                {/* Ringkasan Pesanan Card */}
+                <div className="bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-1.5 text-xs">
+                  <div className="flex justify-between items-center">
+                    <span className="text-slate-500">Paket:</span>
+                    <span className="font-bold text-slate-800 text-right">{payModalBooking.tripTitleSnapshot}</span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="text-slate-500">Keberangkatan:</span>
+                    <span className="font-semibold text-slate-700">{formatDate(payModalBooking.departureDateSnapshot)}</span>
+                  </div>
+                  <div className="flex justify-between items-center">
+                    <span className="text-slate-500">Jumlah Peserta:</span>
+                    <span className="font-semibold text-slate-700">{payModalBooking.totalParticipants} Orang</span>
+                  </div>
+                  <div className="pt-1.5 border-t border-slate-200/80 flex justify-between items-center text-sm font-extrabold">
+                    <span className="text-slate-800">
+                      {payModalBooking.paymentStatus === "PARTIALLY_PAID"
+                        ? "Sisa Tagihan Pelunasan:"
+                        : payModalBooking.isDeposit
+                        ? "Uang Muka (DP):"
+                        : "Total Pembayaran Penuh:"}
+                    </span>
+                    <span className="text-sky-700">
+                      {formatIDR(
+                        payModalBooking.paymentStatus === "PARTIALLY_PAID"
+                          ? Math.max(0, Number(payModalBooking.totalAmount) - Number(payModalBooking.paidAmount))
+                          : payModalBooking.isDeposit
+                          ? payModalBooking.depositAmount && Number(payModalBooking.depositAmount) > 0
+                            ? payModalBooking.depositAmount
+                            : Math.round(Number(payModalBooking.totalAmount) * 0.5)
+                          : payModalBooking.totalAmount
+                      )}
+                    </span>
+                  </div>
+                  {payModalBooking.paymentStatus === "PARTIALLY_PAID" ? (
+                    <p className="text-[10px] text-slate-500 leading-tight pt-0.5">
+                      Total Biaya Trip: {formatIDR(payModalBooking.totalAmount)}. Sudah terbayar DP: {formatIDR(payModalBooking.paidAmount)}.
+                      {payModalBooking.settlementDeadline && (
+                        <span className="block text-amber-700 font-semibold pt-0.5">
+                          Batas waktu pelunasan: {formatDate(payModalBooking.settlementDeadline)}
+                        </span>
+                      )}
+                    </p>
+                  ) : payModalBooking.isDeposit && (
+                    <p className="text-[10px] text-slate-500 leading-tight pt-0.5">
+                      Total Biaya Trip: {formatIDR(payModalBooking.totalAmount)}. Uang muka (DP) bersifat non-refundable. Sisa pelunasan dibayarkan setelah batas waktu ditetapkan admin.
+                    </p>
+                  )}
+                </div>
+
+                {/* Pilihan Skema Pembayaran (sebelum instruksi pembayaran dibuat) */}
+                {payModalBooking.paymentStatus === "UNPAID" && !paymentResult && (
+                  <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
+                    <span className="text-xs font-bold text-slate-800 block">
+                      Pilihan Skema Pembayaran
+                    </span>
+                    <div className="grid grid-cols-2 gap-2 text-xs">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setPayModalBooking({
+                            ...payModalBooking,
+                            isDeposit: false,
+                          })
+                        }
+                        className={`p-2.5 rounded-lg border text-left cursor-pointer transition ${
+                          !payModalBooking.isDeposit
+                            ? "border-sky-600 bg-sky-50 text-sky-950 font-bold ring-1 ring-sky-500"
+                            : "border-slate-200 bg-white text-slate-700 hover:border-slate-300"
+                        }`}
+                      >
+                        <div>Bayar Penuh (100%)</div>
+                        <div className="text-[11px] font-semibold text-slate-500 mt-0.5">
+                          {formatIDR(payModalBooking.totalAmount)}
+                        </div>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setPayModalBooking({
+                            ...payModalBooking,
+                            isDeposit: true,
+                          })
+                        }
+                        className={`p-2.5 rounded-lg border text-left cursor-pointer transition ${
+                          payModalBooking.isDeposit
+                            ? "border-sky-600 bg-sky-50 text-sky-950 font-bold ring-1 ring-sky-500"
+                            : "border-slate-200 bg-white text-slate-700 hover:border-slate-300"
+                        }`}
+                      >
+                        <div>Bayar Uang Muka (DP)</div>
+                        <div className="text-[11px] font-semibold text-slate-500 mt-0.5">
+                          {formatIDR(
+                            payModalBooking.depositAmount &&
+                              Number(payModalBooking.depositAmount) > 0
+                              ? payModalBooking.depositAmount
+                              : Math.round(Number(payModalBooking.totalAmount) * 0.5)
+                          )}
+                        </div>
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {/* Metode Pembayaran Selection */}
+                <div>
+                  <label className="text-xs font-bold text-slate-800 block mb-2 uppercase tracking-wide">
+                    Pilih Saluran Pembayaran (Midtrans Gateway)
+                  </label>
+                  <div className="space-y-2 max-h-56 overflow-y-auto pr-1 scrollbar-thin">
+                    {PAYMENT_METHODS.map((method) => {
+                      const isSelected = selectedPaymentMethod === method.id;
+                      return (
+                        <button
+                          key={method.id}
+                          type="button"
+                          onClick={() => setSelectedPaymentMethod(method.id)}
+                          className={`w-full text-left p-3 rounded-xl border transition flex items-center justify-between text-xs cursor-pointer ${
+                            isSelected
+                              ? "border-sky-500 bg-sky-50/60 ring-1 ring-sky-500"
+                              : "border-slate-200 hover:border-slate-300 bg-white"
+                          }`}
+                        >
+                          <div className="min-w-0 pr-2">
+                            <div className="font-bold text-slate-900 flex items-center gap-2">
+                              <span>{method.name}</span>
+                              <span className="text-[10px] font-semibold px-2 py-0.2 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
+                                {method.badge}
+                              </span>
+                            </div>
+                            <p className="text-[11px] text-slate-500 mt-0.5 truncate">
+                              {method.description}
+                            </p>
+                          </div>
+                          <div
+                            className={`w-4 h-4 rounded-full border flex items-center justify-center shrink-0 ${
+                              isSelected
+                                ? "border-sky-600 bg-sky-600"
+                                : "border-slate-300"
+                            }`}
+                          >
+                            {isSelected && <div className="w-1.5 h-1.5 rounded-full bg-white" />}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Error Banner */}
+                {payError && (
+                  <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800 leading-relaxed">
+                    {payError}
+                  </div>
+                )}
+
+                {/* Actions */}
+                <div className="flex gap-2 pt-2">
+                  <button
+                    type="button"
+                    disabled={paySubmitting}
+                    onClick={() => handleInitiatePayment()}
+                    className="flex-1 bg-sky-500 hover:bg-sky-600 text-white text-xs sm:text-sm font-bold py-2.5 rounded-xl shadow-xs transition cursor-pointer flex items-center justify-center gap-2 disabled:opacity-50"
+                  >
+                    {paySubmitting ? (
+                      <>
+                        <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                        <span>Membuat Pembayaran...</span>
+                      </>
+                    ) : (
+                      <span>Lanjutkan Pembayaran</span>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPayModalBooking(null)}
+                    className="btn-secondary text-xs sm:text-sm font-semibold py-2.5 px-4 rounded-xl cursor-pointer"
+                  >
+                    Batal
+                  </button>
+                </div>
+              </div>
             )}
           </div>
         </div>

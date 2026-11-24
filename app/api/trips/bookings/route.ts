@@ -70,7 +70,7 @@ export async function POST(request: NextRequest) {
               id: booking.tripId,
               name: `${booking.tripTitleSnapshot} (${
                 isDeposit ? "Uang Muka / DP" : "Pembayaran Penuh"
-              })`,
+              })`.slice(0, 50),
               price: Math.round(chargeAmount),
               quantity: 1,
             },
@@ -176,7 +176,7 @@ export async function GET(request: NextRequest) {
           items: true,
           payments: {
             orderBy: { createdAt: "desc" },
-            take: 1,
+            take: 5,
             select: {
               id: true,
               purpose: true,
@@ -185,7 +185,10 @@ export async function GET(request: NextRequest) {
               paymentMethod: true,
               vaNumber: true,
               bank: true,
+              billerCode: true,
+              billKey: true,
               qrUrl: true,
+              qrString: true,
               expiryTime: true,
               paidAt: true,
               createdAt: true,

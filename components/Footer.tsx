@@ -61,9 +61,7 @@ export function Footer() {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-8 lg:gap-8 items-start">
             {/* ─── Kolom 1: Profil Kantor & Newsletter (lg:col-span-4) ─── */}
             <div className="lg:col-span-4 space-y-4">
-              <Link href="/" className="inline-block">
-                <BrandLogo variant="light" size="md" />
-              </Link>
+              <BrandLogo variant="light" size="md" />
 
               <div className="space-y-2 text-xs sm:text-sm text-[#8299A5] leading-relaxed">
                 <p className="max-w-sm">

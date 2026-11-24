@@ -90,13 +90,25 @@ export async function PATCH(
       );
     }
 
+    const effectiveReturnDate =
+      parsed.data.returnDate !== undefined ? parsed.data.returnDate : existing.returnDate;
+    if (effectiveReturnDate && effectiveReturnDate < newDepDate) {
+      return NextResponse.json(
+        {
+          error:
+            "Waktu kepulangan (returnDate) harus setelah atau sama dengan waktu keberangkatan (departureDate)",
+        },
+        { status: 400 }
+      );
+    }
+
     const updateData: Prisma.TripScheduleUpdateInput = {};
 
     if (parsed.data.departureDate !== undefined) {
       updateData.departureDate = parsed.data.departureDate;
     }
     if (parsed.data.returnDate !== undefined) {
-      updateData.returnDate = parsed.data.returnDate || null;
+      updateData.returnDate = parsed.data.returnDate ?? null;
     }
     if (parsed.data.maxQuota !== undefined) {
       updateData.maxQuota = parsed.data.maxQuota;
@@ -114,7 +126,7 @@ export async function PATCH(
       updateData.status = parsed.data.status;
     }
     if (parsed.data.notes !== undefined) {
-      updateData.notes = parsed.data.notes || null;
+      updateData.notes = parsed.data.notes ? parsed.data.notes.trim() || null : null;
     }
 
     const updated = await prisma.$transaction(async (tx) => {

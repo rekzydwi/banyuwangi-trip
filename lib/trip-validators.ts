@@ -19,7 +19,10 @@ const positiveInt = z.coerce
 // Trip — Admin CRUD
 // =============================================================================
 
-export const TripCreateSchema = z.object({
+export const TripDepositTypeSchema = z.enum(["PERCENTAGE", "FIXED"]);
+export type TripDepositType = z.infer<typeof TripDepositTypeSchema>;
+
+const TripBaseSchemaObject = {
   title: z
     .string()
     .min(3, "Judul trip minimal 3 karakter")
@@ -55,11 +58,50 @@ export const TripCreateSchema = z.object({
   isFeatured: z.boolean().default(false),
   sortOrder: z.coerce.number().int().default(0),
 
+  depositType: TripDepositTypeSchema.default("PERCENTAGE"),
+  depositValue: z.coerce.number().positive("Nominal / persentase DP harus lebih dari 0").default(50),
+
   seoTitle: z.string().max(70).optional().or(z.literal("")),
   seoDescription: z.string().max(300).optional().or(z.literal("")),
-});
+};
 
-export const TripUpdateSchema = TripCreateSchema.partial().omit({ slug: true });
+function refineDepositConfig(
+  data: { depositType?: TripDepositType; depositValue?: number },
+  ctx: z.RefinementCtx
+) {
+  if (data.depositType === "PERCENTAGE" && data.depositValue !== undefined) {
+    if (data.depositValue <= 0) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["depositValue"],
+        message: "Persentase DP harus lebih dari 0%",
+      });
+    }
+    if (data.depositValue > 100) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["depositValue"],
+        message: "Persentase DP maksimal 100%",
+      });
+    }
+  } else if (data.depositType === "FIXED" && data.depositValue !== undefined) {
+    if (data.depositValue <= 0) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["depositValue"],
+        message: "Nominal DP harus lebih dari Rp0",
+      });
+    }
+  }
+}
+
+export const TripCreateSchema = z.object(TripBaseSchemaObject).superRefine(refineDepositConfig);
+
+export const TripUpdateSchema = z
+  .object(TripBaseSchemaObject)
+  .partial()
+  .omit({ slug: true })
+  .superRefine(refineDepositConfig);
 
 // =============================================================================
 // TripImage
@@ -177,24 +219,48 @@ export const TripPackageTierUpdateSchema = z.object({
 export const TripScheduleCreateSchema = z.object({
   tripId: cuidSchema,
   departureDate: z.coerce.date({ message: "Tanggal keberangkatan wajib diisi" }),
-  returnDate: z.coerce.date().optional(),
+  returnDate: z.preprocess(
+    (val) => (val === "" ? null : val),
+    z.coerce.date().nullable().optional()
+  ),
   maxQuota: positiveInt,
   bookingCutoffAt: z.coerce.date({ message: "Batas akhir reservasi wajib diisi" }),
   allowLastMinute: z.boolean().default(false),
   requiresApprovalIfLastMinute: z.boolean().default(true),
-  status: z.enum(["OPEN", "CLOSED"]).default("OPEN"),
-  notes: z.string().optional().or(z.literal("")),
+  status: z.enum(["OPEN", "CLOSED", "CANCELLED"]).default("OPEN"),
+  notes: z.string().nullable().optional().or(z.literal("")),
   // Package tier overrides for this schedule
   packages: z.array(z.object({
     packageTierId: cuidSchema,
-    priceOverride: z.coerce.number().positive().optional(),
+    priceOverride: z.coerce.number().positive().nullable().optional(),
     isAvailable: z.boolean().default(true),
   })).optional(),
 });
 
-export const TripScheduleUpdateSchema = TripScheduleCreateSchema
-  .partial()
-  .omit({ tripId: true });
+export const TripScheduleUpdateSchema = z.object({
+  departureDate: z.preprocess(
+    (val) => (val === "" ? null : val),
+    z.coerce.date().optional()
+  ),
+  returnDate: z.preprocess(
+    (val) => (val === "" ? null : val),
+    z.coerce.date().nullable().optional()
+  ),
+  maxQuota: positiveInt.optional(),
+  bookingCutoffAt: z.preprocess(
+    (val) => (val === "" ? null : val),
+    z.coerce.date().optional()
+  ),
+  allowLastMinute: z.boolean().optional(),
+  requiresApprovalIfLastMinute: z.boolean().optional(),
+  status: z.enum(["OPEN", "CLOSED", "CANCELLED"]).optional(),
+  notes: z.string().nullable().optional().or(z.literal("")),
+  packages: z.array(z.object({
+    packageTierId: cuidSchema,
+    priceOverride: z.coerce.number().positive().nullable().optional(),
+    isAvailable: z.boolean().optional(),
+  })).optional(),
+});
 
 // =============================================================================
 // TripBooking — Buyer checkout
@@ -240,6 +306,7 @@ export const TripBookingCreateSchema = z.object({
     .max(1000, "Permintaan khusus maksimal 1000 karakter")
     .optional()
     .or(z.literal("")),
+  isDeposit: z.boolean().default(false),
 });
 
 // =============================================================================
@@ -276,6 +343,7 @@ export type TripCreateInput = z.infer<typeof TripCreateSchema>;
 export type TripUpdateInput = z.infer<typeof TripUpdateSchema>;
 export type TripPackageTierCreateInput = z.infer<typeof TripPackageTierCreateSchema>;
 export type TripScheduleCreateInput = z.infer<typeof TripScheduleCreateSchema>;
+export type TripScheduleUpdateInput = z.infer<typeof TripScheduleUpdateSchema>;
 export type TripBookingCreateInput = z.infer<typeof TripBookingCreateSchema>;
 export type TripBookingCancelInput = z.infer<typeof TripBookingCancelSchema>;
 export type TripBookingApprovalInput = z.infer<typeof TripBookingApprovalSchema>;

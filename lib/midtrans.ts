@@ -66,6 +66,23 @@ export interface NormalizedPaymentDetails {
   expiryTime?: string | null;
 }
 
+export class MidtransChargeError extends Error {
+  statusCode?: number;
+  isUncertain: boolean;
+  isDefiniteFailure: boolean;
+
+  constructor(
+    message: string,
+    options?: { statusCode?: number; isUncertain?: boolean; isDefiniteFailure?: boolean }
+  ) {
+    super(message);
+    this.name = "MidtransChargeError";
+    this.statusCode = options?.statusCode;
+    this.isUncertain = options?.isUncertain ?? false;
+    this.isDefiniteFailure = options?.isDefiniteFailure ?? false;
+  }
+}
+
 function getServerKey(): string {
   const key = process.env.MIDTRANS_SERVER_KEY?.trim() || "";
   if (!key) {
@@ -77,8 +94,18 @@ function getServerKey(): string {
   return key;
 }
 
+function getSignatureSecretKeys(): { current: string; old?: string } {
+  const current = process.env.MIDTRANS_SIGNATURE_SECRET_KEY?.trim() || "";
+  const old = process.env.MIDTRANS_SIGNATURE_SECRET_KEY_OLD?.trim() || undefined;
+  return { current, old };
+}
+
 function basicAuth(): string {
   return Buffer.from(`${getServerKey()}:`).toString("base64");
+}
+
+export function getMidtransBasicAuth(): string {
+  return basicAuth();
 }
 
 /**
@@ -174,12 +201,22 @@ export async function createMidtransCharge({
   }
 
   try {
-    const res = await fetch(`${BASE_URL}/v2/charge`, {
-      method: "POST",
-      headers,
-      body: JSON.stringify(baseBody),
-      cache: "no-store",
-    });
+    let res: Response;
+    try {
+      res = await fetch(`${BASE_URL}/v2/charge`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify(baseBody),
+        cache: "no-store",
+      });
+    } catch (netErr) {
+      throw new MidtransChargeError(
+        `Gagal menghubungi gateway Midtrans (network error/timeout): ${
+          netErr instanceof Error ? netErr.message : String(netErr)
+        }`,
+        { isUncertain: true }
+      );
+    }
 
     const raw = (await res.json().catch(() => ({}))) as MidtransChargeResponse;
 
@@ -188,13 +225,31 @@ export async function createMidtransCharge({
         (raw.status_message as string) ||
         (Array.isArray(raw.error_messages) ? raw.error_messages.join(", ") : "") ||
         `Midtrans charge gagal dengan kode ${res.status}`;
-      throw new Error(errorMsg);
+      
+      const is5xx = res.status >= 500;
+      const is406 = res.status === 406;
+      throw new MidtransChargeError(errorMsg, {
+        statusCode: res.status,
+        isUncertain: is5xx || is406,
+        isDefiniteFailure: !is5xx && !is406,
+      });
     }
 
     return raw;
   } catch (err) {
+    if (err instanceof MidtransChargeError) {
+      const isProd = process.env.MIDTRANS_IS_PRODUCTION === "true";
+      const allowFallback =
+        !isProd &&
+        process.env.MIDTRANS_DISABLE_FALLBACK !== "true" &&
+        getServerKey().includes("dummy");
+
+      if (!allowFallback) {
+        throw err;
+      }
+    }
     const isProd = process.env.MIDTRANS_IS_PRODUCTION === "true";
-    if (!isProd) {
+    if (!isProd && process.env.MIDTRANS_DISABLE_FALLBACK !== "true") {
       console.warn(
         `[Midtrans Charge Warning] Menggunakan sandbox fallback response testing: ${
           err instanceof Error ? err.message : "Network/Config"
@@ -346,8 +401,351 @@ export async function getMidtransStatus(
   return (await res.json()) as MidtransTransactionStatus;
 }
 
+export interface MidtransStatusCheckResult {
+  isFound: boolean;
+  isUncertain: boolean;
+  statusCode?: string;
+  transactionStatus?: string;
+  data?: MidtransTransactionStatus;
+  error?: string;
+}
+
 /**
- * Verifikasi signature webhook Midtrans
+ * Cek status transaksi langsung dari Midtrans API secara komprehensif.
+ * Membedakan transaksi yang ditemukan (200), transaksi tidak ada (404),
+ * dan ketidakpastian gateway/jaringan (5xx / timeout) dengan retry backoff terkontrol.
+ */
+export async function checkMidtransStatus(
+  orderId: string,
+  options?: { retries?: number; retryDelayMs?: number }
+): Promise<MidtransStatusCheckResult> {
+  const maxRetries = options?.retries ?? 1;
+  const retryDelay = options?.retryDelayMs ?? 1000;
+  let attempt = 0;
+
+  while (attempt <= maxRetries) {
+    const auth = basicAuth();
+    let res: Response;
+    try {
+      res = await fetch(`${BASE_URL}/v2/${encodeURIComponent(orderId)}/status`, {
+        method: "GET",
+        headers: {
+          Accept: "application/json",
+          Authorization: `Basic ${auth}`,
+        },
+        cache: "no-store",
+      });
+    } catch (netErr) {
+      if (attempt < maxRetries) {
+        attempt++;
+        await new Promise((r) => setTimeout(r, retryDelay));
+        continue;
+      }
+      return {
+        isFound: false,
+        isUncertain: true,
+        error: `Network timeout/unreachable: ${
+          netErr instanceof Error ? netErr.message : String(netErr)
+        }`,
+      };
+    }
+
+    let body: Record<string, unknown> = {};
+    try {
+      body = (await res.json()) as Record<string, unknown>;
+    } catch {
+      body = {};
+    }
+
+    const statusCode = String(body.status_code || res.status);
+    const transactionStatus = String(body.transaction_status || "").toLowerCase();
+
+    // 1. Ditemukan dan valid di gateway (HTTP 200 atau memiliki transaction_status)
+    if (res.ok && (statusCode === "200" || Boolean(transactionStatus))) {
+      return {
+        isFound: true,
+        isUncertain: false,
+        statusCode,
+        transactionStatus,
+        data: (body as unknown) as MidtransTransactionStatus,
+      };
+    }
+
+    // 2. HTTP 404: Jika attempt < maxRetries, coba backoff sekali lagi
+    if (res.status === 404 || statusCode === "404") {
+      if (attempt < maxRetries) {
+        attempt++;
+        await new Promise((r) => setTimeout(r, retryDelay));
+        continue;
+      }
+      return {
+        isFound: false,
+        isUncertain: false,
+        statusCode: "404",
+        error: (body.status_message as string) || "Transaction doesn't exist.",
+      };
+    }
+
+    // 3. HTTP 5xx: Midtrans server error (Status Tidak Diketahui / Uncertain)
+    if (res.status >= 500) {
+      if (attempt < maxRetries) {
+        attempt++;
+        await new Promise((r) => setTimeout(r, retryDelay));
+        continue;
+      }
+      return {
+        isFound: false,
+        isUncertain: true,
+        statusCode,
+        error: (body.status_message as string) || `Gateway server error (${res.status})`,
+      };
+    }
+
+    // 4. Status lainnya (4xx selain 404)
+    return {
+      isFound: false,
+      isUncertain: false,
+      statusCode,
+      error: (body.status_message as string) || `Gateway rejected status (${statusCode})`,
+    };
+  }
+
+  return {
+    isFound: false,
+    isUncertain: true,
+    error: "Retry attempts exhausted without status determination",
+  };
+}
+
+export interface MidtransCancelResult {
+  success: boolean;
+  statusCode: string;
+  statusMessage: string;
+  gatewayStatus?: string;
+  isAlreadyCancelled: boolean;
+  isAlreadyPaid: boolean;
+  isAlreadyExpired: boolean;
+  rawResponse?: Record<string, unknown>;
+}
+
+/**
+ * Batalkan transaksi langsung ke Midtrans API (Cancel endpoint).
+ * Menangani respon HTTP 200, HTTP 412 (sudah cancel, sudah bayar, sudah expire),
+ * HTTP 404 (tidak ditemukan), dan network error secara fail-safe.
+ */
+export async function cancelMidtransTransaction(
+  orderId: string
+): Promise<MidtransCancelResult> {
+  const auth = basicAuth();
+  let res: Response;
+  try {
+    res = await fetch(`${BASE_URL}/v2/${encodeURIComponent(orderId)}/cancel`, {
+      method: "POST",
+      headers: {
+        Accept: "application/json",
+        Authorization: `Basic ${auth}`,
+      },
+      cache: "no-store",
+    });
+  } catch (netErr) {
+    throw new Error(
+      `Gagal menghubungi gateway pembayaran (network error/timeout): ${
+        netErr instanceof Error ? netErr.message : String(netErr)
+      }`
+    );
+  }
+
+  let body: Record<string, unknown> = {};
+  try {
+    body = (await res.json()) as Record<string, unknown>;
+  } catch {
+    body = {};
+  }
+
+  const statusCode = String(body.status_code || res.status);
+  const statusMessage = String(body.status_message || res.statusText || "");
+  const transactionStatus = String(body.transaction_status || "").toLowerCase();
+  const lowerMsg = statusMessage.toLowerCase();
+
+  // Validasi kesesuaian order_id jika disertakan di dalam body respons gateway
+  if (body.order_id && String(body.order_id).trim() !== String(orderId).trim()) {
+    throw new Error(
+      `Respons pembatalan tidak valid: order_id gateway ('${body.order_id}') tidak cocok dengan lokal ('${orderId}')`
+    );
+  }
+
+  // 1. Sukses membatalkan secara normal (HTTP 200/201)
+  if (res.ok && (statusCode === "200" || statusCode === "201")) {
+    // Validasi ketat: order_id wajib ada pada respons 200 dan cocok dengan orderId yang dibatalkan
+    if (!body.order_id || String(body.order_id).trim() !== String(orderId).trim()) {
+      throw new Error(
+        `Respons pembatalan tidak valid: order_id gateway ('${body.order_id || "kosong"}') tidak cocok dengan lokal ('${orderId}')`
+      );
+    }
+
+    // Validasi ketat: transaction_status wajib 'cancel'
+    if (transactionStatus !== "cancel") {
+      if (
+        transactionStatus === "settlement" ||
+        transactionStatus === "capture" ||
+        lowerMsg.includes("settlement") ||
+        lowerMsg.includes("paid")
+      ) {
+        return {
+          success: false,
+          statusCode,
+          statusMessage,
+          gatewayStatus: transactionStatus || "settlement",
+          isAlreadyCancelled: false,
+          isAlreadyPaid: true,
+          isAlreadyExpired: false,
+          rawResponse: body,
+        };
+      }
+
+      throw new Error(
+        `Respons pembatalan tidak valid: transaction_status '${transactionStatus || "kosong"}' bukan 'cancel'`
+      );
+    }
+
+    return {
+      success: true,
+      statusCode,
+      statusMessage,
+      gatewayStatus: "cancel",
+      isAlreadyCancelled: false,
+      isAlreadyPaid: false,
+      isAlreadyExpired: false,
+      rawResponse: body,
+    };
+  }
+
+  // 2. Analisis HTTP 412 (Precondition Failed)
+  if (res.status === 412 || statusCode === "412") {
+    // Sesuai audit Tahap 2.3.5: Jangan menyimpulkan status transaksi hanya berdasarkan teks pesan error.
+    // Lakukan pemeriksaan ground truth ke Status API Midtrans!
+    try {
+      const statusRes = await checkMidtransStatus(orderId, { retries: 0 });
+      if (statusRes.isFound && statusRes.data) {
+        const actualStatus = (
+          statusRes.transactionStatus ||
+          statusRes.data.transaction_status ||
+          ""
+        ).toLowerCase();
+
+        // Kasus A: settlement atau capture (transaksi sudah berhasil dibayar)
+        // SANGAT PENTING: Jangan tandai CANCELLED/FAILED dan jangan buat transaksi baru!
+        if (actualStatus === "settlement" || actualStatus === "capture") {
+          return {
+            success: false,
+            statusCode: "412",
+            statusMessage: statusMessage || `Transaksi sudah ${actualStatus} di gateway`,
+            gatewayStatus: actualStatus,
+            isAlreadyCancelled: false,
+            isAlreadyPaid: true,
+            isAlreadyExpired: false,
+            rawResponse: body,
+          };
+        }
+
+        // Kasus B: cancel (transaksi sudah dibatalkan sebelumnya di Midtrans)
+        if (actualStatus === "cancel") {
+          return {
+            success: true,
+            statusCode: "412",
+            statusMessage: statusMessage || "Transaksi sudah dibatalkan sebelumnya di gateway",
+            gatewayStatus: "cancel",
+            isAlreadyCancelled: true,
+            isAlreadyPaid: false,
+            isAlreadyExpired: false,
+            rawResponse: body,
+          };
+        }
+
+        // Kasus C: expire (transaksi sudah kedaluwarsa di Midtrans)
+        if (actualStatus === "expire") {
+          return {
+            success: true,
+            statusCode: "412",
+            statusMessage: statusMessage || "Transaksi sudah kedaluwarsa di gateway",
+            gatewayStatus: "expire",
+            isAlreadyCancelled: false,
+            isAlreadyPaid: false,
+            isAlreadyExpired: true,
+            rawResponse: body,
+          };
+        }
+
+        // Kasus D: pending (transaksi masih aktif di gateway, pembatalan tidak berhasil)
+        // Transaksi belum terbukti dibatalkan!
+        if (actualStatus === "pending") {
+          return {
+            success: false,
+            statusCode: "412",
+            statusMessage: statusMessage || "Pembatalan ditolak: transaksi masih berstatus pending di gateway",
+            gatewayStatus: "pending",
+            isAlreadyCancelled: false,
+            isAlreadyPaid: false,
+            isAlreadyExpired: false,
+            rawResponse: body,
+          };
+        }
+      }
+
+      // Jika Status API mengembalikan not_found (404)
+      if (!statusRes.isFound && statusRes.statusCode === "404") {
+        return {
+          success: false,
+          statusCode: "404",
+          statusMessage: "Cancel mengembalikan 412 tetapi transaksi tidak ditemukan di Status API",
+          gatewayStatus: "not_found",
+          isAlreadyCancelled: false,
+          isAlreadyPaid: false,
+          isAlreadyExpired: false,
+          rawResponse: body,
+        };
+      }
+
+      // Jika Status API gagal / error / uncertain
+      throw new Error(
+        `Cancel 412 diterima tetapi Status API tidak dapat memastikan status transaksi (${statusRes.error || "Uncertain"})`
+      );
+    } catch (statusErr) {
+      // Jika pemeriksaan Status API gagal/timeout saat menangani 412:
+      // Fail-safe: lempar error agar penangan rekonsiliasi mempertahankan status UNCERTAIN
+      throw new Error(
+        `Cancel 412 diterima tetapi Status API gagal diakses: ${
+          statusErr instanceof Error ? statusErr.message : String(statusErr)
+        }. Status transaksi tetap UNCERTAIN.`
+      );
+    }
+  }
+
+  // 3. Transaksi tidak ditemukan di gateway (404)
+  if (res.status === 404 || statusCode === "404") {
+    return {
+      success: false,
+      statusCode: "404",
+      statusMessage: statusMessage || "Transaction doesn't exist.",
+      gatewayStatus: "not_found",
+      isAlreadyCancelled: false,
+      isAlreadyPaid: false,
+      isAlreadyExpired: false,
+      rawResponse: body,
+    };
+  }
+
+  // Kasus lainnya yang tidak dapat dipastikan statusnya: fail-safe throw error
+  throw new Error(`Midtrans cancel ditolak (${statusCode}): ${statusMessage}`);
+}
+
+/**
+ * Verifikasi signature webhook dan Status API Midtrans.
+ * Sesuai dokumentasi resmi Midtrans per 28 Oktober 2026:
+ * - Server Key digunakan untuk Basic Authentication API.
+ * - Signature Secret Key (MIDTRANS_SIGNATURE_SECRET_KEY) digunakan untuk memverifikasi signature.
+ * - MIDTRANS_SIGNATURE_SECRET_KEY_OLD didukung selama masa transisi rotasi key.
+ * Rumus resmi: SHA512(order_id + status_code + gross_amount + SignatureSecretKey)
  */
 export function verifyMidtransSignature(payload: {
   order_id: string;
@@ -356,10 +754,36 @@ export function verifyMidtransSignature(payload: {
   signature_key: string;
 }): boolean {
   try {
-    const serverKey = getServerKey();
-    const raw = `${payload.order_id}${payload.status_code}${payload.gross_amount}${serverKey}`;
-    const hash = crypto.createHash("sha512").update(raw).digest("hex");
-    return hash === payload.signature_key;
+    const { current, old } = getSignatureSecretKeys();
+    if (!current) {
+      console.warn(
+        `[verifyMidtransSignature] MIDTRANS_SIGNATURE_SECRET_KEY belum dikonfigurasi. Verifikasi signature untuk order ${payload.order_id} ditolak.`
+      );
+      return false;
+    }
+    if (!payload.signature_key || typeof payload.signature_key !== "string") {
+      return false;
+    }
+
+    const targetSignature = payload.signature_key.trim().toLowerCase();
+
+    // 1. Verifikasi dengan key terbaru (current)
+    const rawCurrent = `${payload.order_id}${payload.status_code}${payload.gross_amount}${current}`;
+    const hashCurrent = crypto.createHash("sha512").update(rawCurrent).digest("hex");
+    if (hashCurrent.toLowerCase() === targetSignature) {
+      return true;
+    }
+
+    // 2. Jika key lama dikonfigurasi (masa transisi rotasi key), verifikasi dengan key lama
+    if (old) {
+      const rawOld = `${payload.order_id}${payload.status_code}${payload.gross_amount}${old}`;
+      const hashOld = crypto.createHash("sha512").update(rawOld).digest("hex");
+      if (hashOld.toLowerCase() === targetSignature) {
+        return true;
+      }
+    }
+
+    return false;
   } catch {
     return false;
   }

@@ -66,9 +66,12 @@ export async function POST(request: NextRequest) {
         `[Midtrans Webhook] Pembayaran sukses untuk order ${orderId} (alreadyProcessed: ${result.alreadyProcessed})`
       );
     } else if (transactionStatus === "capture" && fraudStatus === "challenge") {
-      // Challenged by fraud system
+      // Challenged by fraud system (jangan menimpa jika status sudah SUCCESS)
       await prisma.tripPayment.updateMany({
-        where: { midtransOrderId: orderId },
+        where: {
+          midtransOrderId: orderId,
+          status: { not: "SUCCESS" },
+        },
         data: {
           status: "PENDING",
           fraudStatus: "challenge",
@@ -82,11 +85,14 @@ export async function POST(request: NextRequest) {
       transactionStatus === "deny" ||
       transactionStatus === "expire"
     ) {
-      // Payment Failed or Expired
+      // Payment Failed or Expired (jangan pernah menimpa jika status sudah SUCCESS)
       const newStatus = transactionStatus === "expire" ? "EXPIRED" : "FAILED";
 
-      await prisma.tripPayment.updateMany({
-        where: { midtransOrderId: orderId },
+      const updateResult = await prisma.tripPayment.updateMany({
+        where: {
+          midtransOrderId: orderId,
+          status: { not: "SUCCESS" },
+        },
         data: {
           status: newStatus,
           midtransTransactionId: transactionId,
@@ -94,11 +100,16 @@ export async function POST(request: NextRequest) {
         },
       });
 
-      console.log(`[Midtrans Webhook] Pembayaran ${newStatus} untuk order ${orderId}`);
+      console.log(
+        `[Midtrans Webhook] Pembayaran ${newStatus} untuk order ${orderId} (updated: ${updateResult.count})`
+      );
     } else if (transactionStatus === "pending") {
-      // Waiting for buyer action
+      // Waiting for buyer action (jangan menimpa jika status sudah SUCCESS)
       await prisma.tripPayment.updateMany({
-        where: { midtransOrderId: orderId },
+        where: {
+          midtransOrderId: orderId,
+          status: { not: "SUCCESS" },
+        },
         data: {
           midtransTransactionId: transactionId,
           rawWebhook: body as Prisma.InputJsonValue,

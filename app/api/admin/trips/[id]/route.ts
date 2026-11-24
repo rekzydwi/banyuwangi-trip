@@ -2,6 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin, formatAuthError } from "@/lib/auth";
 import { TripUpdateSchema } from "@/lib/trip-validators";
+import {
+  parseTripDepositConfig,
+  serializeTripDepositConfig,
+  stripDepositConfigTag,
+  type TripDepositConfig,
+} from "@/lib/trip-service";
 import { Prisma } from "@prisma/client";
 
 export async function GET(
@@ -39,7 +45,15 @@ export async function GET(
       );
     }
 
-    return NextResponse.json({ data: trip });
+    const dp = parseTripDepositConfig(trip.termsAndConditions);
+    const data = {
+      ...trip,
+      termsAndConditions: stripDepositConfigTag(trip.termsAndConditions),
+      depositType: dp.type,
+      depositValue: dp.value,
+    };
+
+    return NextResponse.json({ data });
   } catch (error) {
     const authErr = formatAuthError(error);
     return NextResponse.json(
@@ -78,28 +92,57 @@ export async function PUT(
       );
     }
 
+    const { depositType, depositValue, ...updateFields } = parsed.data;
+
+    let updatedTerms = updateFields.termsAndConditions;
+    if (
+      depositType !== undefined ||
+      depositValue !== undefined ||
+      updateFields.termsAndConditions !== undefined
+    ) {
+      const currentConfig = parseTripDepositConfig(existing.termsAndConditions);
+      const newConfig: TripDepositConfig = {
+        type: depositType ?? currentConfig.type,
+        value: depositValue ?? currentConfig.value,
+      };
+      const baseTerms =
+        updateFields.termsAndConditions !== undefined
+          ? updateFields.termsAndConditions
+          : existing.termsAndConditions;
+      updatedTerms = serializeTripDepositConfig(baseTerms, newConfig);
+    }
+
     const updated = await prisma.trip.update({
       where: { id },
       data: {
-        ...parsed.data,
+        ...updateFields,
+        ...(updatedTerms !== undefined ? { termsAndConditions: updatedTerms } : {}),
         meetingPointLat:
-          parsed.data.meetingPointLat !== undefined
-            ? parsed.data.meetingPointLat !== null
-              ? new Prisma.Decimal(parsed.data.meetingPointLat)
+          updateFields.meetingPointLat !== undefined
+            ? updateFields.meetingPointLat !== null
+              ? new Prisma.Decimal(updateFields.meetingPointLat)
               : null
             : undefined,
         meetingPointLng:
-          parsed.data.meetingPointLng !== undefined
-            ? parsed.data.meetingPointLng !== null
-              ? new Prisma.Decimal(parsed.data.meetingPointLng)
+          updateFields.meetingPointLng !== undefined
+            ? updateFields.meetingPointLng !== null
+              ? new Prisma.Decimal(updateFields.meetingPointLng)
               : null
             : undefined,
       },
     });
 
+    const dp = parseTripDepositConfig(updated.termsAndConditions);
+    const responseData = {
+      ...updated,
+      termsAndConditions: stripDepositConfigTag(updated.termsAndConditions),
+      depositType: dp.type,
+      depositValue: dp.value,
+    };
+
     return NextResponse.json({
       message: "Paket trip berhasil diperbarui",
-      data: updated,
+      data: responseData,
     });
   } catch (error) {
     const authErr = formatAuthError(error);

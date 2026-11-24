@@ -13,6 +13,8 @@ interface BrandLogoProps {
   showText?: boolean;
   /** Whether the logo links to "/" (default true) */
   asLink?: boolean;
+  /** Destination URL if asLink is true (default "/") */
+  href?: string;
   className?: string;
 }
 
@@ -21,6 +23,7 @@ export function BrandLogo({
   size = "md",
   showText = true,
   asLink = true,
+  href = "/",
   className = "",
 }: BrandLogoProps) {
   const isLight = variant === "light";
@@ -121,7 +124,7 @@ export function BrandLogo({
   }
 
   return (
-    <Link href="/" className="inline-flex items-center">
+    <Link href={href} className="inline-flex items-center">
       {content}
     </Link>
   );

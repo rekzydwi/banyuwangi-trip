@@ -38,11 +38,12 @@ model User {
   emailVerified        Boolean   @default(false)
 
   // Trip Banyuwangi Relations
-  buyerTripBookings    TripBooking[] @relation("BuyerTripBookings")
-  approvedTripBookings TripBooking[] @relation("AdminApprovedTripBookings")
-  tripPayments         TripPayment[] @relation("BuyerTripPayments")
-  tripRefundRequests   TripRefund[]  @relation("TripRefundRequestedBy")
-  tripRefundProcessed  TripRefund[]  @relation("TripRefundProcessedBy")
+  buyerTripBookings               TripBooking[] @relation("BuyerTripBookings")
+  approvedTripBookings            TripBooking[] @relation("AdminApprovedTripBookings")
+  settlementActivatedTripBookings TripBooking[] @relation("AdminSettlementActivatedTripBookings")
+  tripPayments                    TripPayment[] @relation("BuyerTripPayments")
+  tripRefundRequests              TripRefund[]  @relation("TripRefundRequestedBy")
+  tripRefundProcessed             TripRefund[]  @relation("TripRefundProcessedBy")
 
   // Article CMS Relations
   articles             Article[]
@@ -332,6 +333,13 @@ model TripBooking {
   depositAmount     Decimal   @default(0) @db.Decimal(12, 2)
   settlementDueDate DateTime?
 
+  // Aktivasi Pelunasan oleh Admin (Tahap 2)
+  settlementAllowed       Boolean   @default(false)
+  settlementActivatedAt   DateTime?
+  settlementActivatedById String?
+  settlementActivatedBy   User?     @relation("AdminSettlementActivatedTripBookings", fields: [settlementActivatedById], references: [id], onDelete: SetNull)
+  settlementDeadline      DateTime?
+
   customerName    String
   customerEmail   String
   customerPhone   String
@@ -356,6 +364,7 @@ model TripBooking {
   @@index([approvalStatus])
   @@index([approvalExpiresAt])
   @@index([reservationExpiresAt])
+  @@index([settlementAllowed])
   @@index([buyerId, status])
   @@index([createdAt])
 }
