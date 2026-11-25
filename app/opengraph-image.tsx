@@ -1,7 +1,6 @@
 import { ImageResponse } from "next/og";
 import { SITE_NAME, SITE_TAGLINE } from "@/lib/seo-config";
 
-export const runtime = "edge";
 export const alt = `${SITE_NAME} — ${SITE_TAGLINE}`;
 export const size = {
   width: 1200,
