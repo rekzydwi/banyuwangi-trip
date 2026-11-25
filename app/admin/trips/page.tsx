@@ -8,7 +8,7 @@ import { AdminLogoutButton } from "../AdminLogoutButton";
 import { AdminTripsClient } from "./AdminTripsClient";
 
 export const metadata = {
-  title: "Kelola Paket Wisata | Admin Trip Banyuwangi",
+  title: "Kelola Paket Wisata | Admin Banyuwangi Trip",
   description: "Panel pengelolaan daftar paket wisata, tier harga, jadwal keberangkatan, dan status publikasi.",
 };
 

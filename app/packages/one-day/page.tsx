@@ -4,9 +4,12 @@ import { getOneDayPackages } from "@/lib/trip-catalog";
 import { PackageListingView } from "@/components/packages/PackageListingView";
 
 export const metadata: Metadata = {
-  title: "One Day Trip | Trip Banyuwangi",
+  title: "Paket Wisata Banyuwangi 1 Hari (One Day Trip)",
   description:
     "Nikmati keindahan Banyuwangi dalam satu hari penuh petualangan. Cocok untuk Anda yang memiliki waktu terbatas namun ingin pengalaman maksimal.",
+  alternates: {
+    canonical: "/packages/one-day",
+  },
 };
 
 export default async function OneDayTripPage() {

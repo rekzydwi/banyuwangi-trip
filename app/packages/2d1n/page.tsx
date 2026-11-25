@@ -4,9 +4,12 @@ import { get2D1NPackages } from "@/lib/trip-catalog";
 import { PackageListingView } from "@/components/packages/PackageListingView";
 
 export const metadata: Metadata = {
-  title: "Paket Wisata 2 Hari 1 Malam (2D1N) | Trip Banyuwangi",
+  title: "Paket Wisata Banyuwangi 2 Hari 1 Malam (2D1N)",
   description:
     "Eksplorasi keindahan Banyuwangi selama 2 hari 1 malam. Perpaduan sempurna antara petualangan api biru Kawah Ijen dan savana Baluran.",
+  alternates: {
+    canonical: "/packages/2d1n",
+  },
 };
 
 export default async function Package2D1NPage() {

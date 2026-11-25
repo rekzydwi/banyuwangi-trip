@@ -4,9 +4,12 @@ import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 
 export const metadata: Metadata = {
-  title: "Tentang Kami | Trip Banyuwangi",
+  title: "Tentang Kami",
   description:
-    "Mengenal lebih dekat Trip Banyuwangi — penyedia jasa perjalanan wisata dan pemandu lokal terpercaya di Sunrise of Java.",
+    "Mengenal lebih dekat Banyuwangi Trip — penyedia jasa perjalanan wisata dan pemandu lokal terpercaya di Sunrise of Java.",
+  alternates: {
+    canonical: "/tentang-kami",
+  },
 };
 
 export default function AboutUsPage() {

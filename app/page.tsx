@@ -11,9 +11,15 @@ import { getPublishedArticles } from "@/lib/article-db";
 export const instant = false;
 
 export const metadata: Metadata = {
-  title: "Tripture — fine more experience | Paket Wisata Banyuwangi",
+  title: {
+    absolute:
+      "Paket Wisata Banyuwangi: Open Trip & Private Tour | Banyuwangi Trip",
+  },
   description:
-    "Rasakan petualangan terbaik di Banyuwangi bersama Tripture. Jelajahi keindahan alam, budaya, dan kuliner khas Banyuwangi dengan panduan terpercaya.",
+    "Pilihan paket wisata dan open trip Banyuwangi terlengkap: Kawah Ijen Blue Fire, Taman Nasional Baluran, Djawatan, hingga Teluk Hijau bersama pemandu lokal.",
+  alternates: {
+    canonical: "/",
+  },
 };
 
 // ─── Fetch Featured Real Packages from Database ─────────────────────────────

@@ -11,7 +11,7 @@ interface EditArticlePageProps {
 }
 
 export const metadata = {
-  title: "Edit Artikel | Admin Trip Banyuwangi",
+  title: "Edit Artikel | Admin Banyuwangi Trip",
   description: "Form penyuntingan artikel panduan destinasi dan wisata Banyuwangi.",
 };
 

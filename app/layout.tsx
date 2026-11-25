@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import Providers from "./providers";
 import "./globals.css";
+import { SITE_NAME, getSiteUrl } from "@/lib/seo-config";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -10,15 +11,47 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(getSiteUrl()),
   title: {
-    default: "BanyuwangiTrip — Jelajahi Banyuwangi",
-    template: "%s | BanyuwangiTrip",
+    default: `${SITE_NAME} — Paket Wisata & Open Trip Banyuwangi`,
+    template: `%s | ${SITE_NAME}`,
   },
   description:
-    "Temukan dan pesan paket open trip serta private tour di Banyuwangi dengan mudah.",
+    "Pilihan paket wisata dan open trip Banyuwangi terbaik. Eksplorasi Kawah Ijen, Baluran, Pulau Merah, dan Teluk Hijau bersama pemandu lokal profesional.",
+  applicationName: SITE_NAME,
+  openGraph: {
+    type: "website",
+    siteName: SITE_NAME,
+    locale: "id_ID",
+    url: "/",
+  },
+  twitter: {
+    card: "summary_large_image",
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
+  },
+  ...(process.env.GOOGLE_SITE_VERIFICATION
+    ? { verification: { google: process.env.GOOGLE_SITE_VERIFICATION } }
+    : {}),
+  formatDetection: {
+    telephone: false,
+  },
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   return (
     <html
       lang="id"

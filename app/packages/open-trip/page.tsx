@@ -4,9 +4,12 @@ import { getOpenTripPackages } from "@/lib/trip-catalog";
 import { PackageListingView } from "@/components/packages/PackageListingView";
 
 export const metadata: Metadata = {
-  title: "Paket Open Trip Banyuwangi | Trip Banyuwangi",
+  title: "Open Trip Banyuwangi (Gabung & Hemat)",
   description:
     "Gabung open trip Banyuwangi termurah dan terpercaya. Berbagi biaya, bertemu teman baru, dan nikmati petualangan seru tanpa repot.",
+  alternates: {
+    canonical: "/packages/open-trip",
+  },
 };
 
 export default async function OpenTripPage() {

@@ -6,7 +6,7 @@ import { AdminSidebar } from "@/components/admin/AdminSidebar";
 import { ArticleEditor } from "@/components/admin/articles/ArticleEditor";
 
 export const metadata = {
-  title: "Tulis Artikel Baru | Admin Trip Banyuwangi",
+  title: "Tulis Artikel Baru | Admin Banyuwangi Trip",
   description: "Form pembuatan artikel panduan destinasi dan wisata Banyuwangi.",
 };
 

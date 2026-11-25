@@ -7,7 +7,7 @@ import { AdminSidebar } from "@/components/admin/AdminSidebar";
 import { AdminArticlesClient } from "./AdminArticlesClient";
 
 export const metadata = {
-  title: "Kelola Artikel | Admin Trip Banyuwangi",
+  title: "Kelola Artikel | Admin Banyuwangi Trip",
   description: "Manajemen artikel panduan wisata, destinasi, dan kuliner Banyuwangi.",
 };
 

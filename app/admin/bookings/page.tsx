@@ -8,7 +8,7 @@ import { AdminLogoutButton } from "../AdminLogoutButton";
 import { AdminBookingsClient } from "./AdminBookingsClient";
 
 export const metadata = {
-  title: "Kelola Pemesanan | Admin BanyuwangiTrip",
+  title: "Kelola Pemesanan | Admin Banyuwangi Trip",
   description: "Panel kendali dan review pemesanan tiket wisata Banyuwangi.",
 };
 

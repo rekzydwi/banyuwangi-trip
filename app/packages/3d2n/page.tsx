@@ -4,9 +4,12 @@ import { get3D2NPackages } from "@/lib/trip-catalog";
 import { PackageListingView } from "@/components/packages/PackageListingView";
 
 export const metadata: Metadata = {
-  title: "Paket Wisata 3 Hari 2 Malam (3D2N) | Trip Banyuwangi",
+  title: "Paket Wisata Banyuwangi 3 Hari 2 Malam (3D2N)",
   description:
     "Pengalaman wisata komprehensif 3 hari 2 malam di Banyuwangi. Menikmati gunung, savana, bahari, dan kebudayaan Osing terlengkap.",
+  alternates: {
+    canonical: "/packages/3d2n",
+  },
 };
 
 export default async function Package3D2NPage() {

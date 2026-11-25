@@ -8,8 +8,8 @@ import { AdminLogoutButton } from "./AdminLogoutButton";
 import { AdminSidebar } from "@/components/admin/AdminSidebar";
 
 export const metadata = {
-  title: "Dashboard Admin | Trip Banyuwangi",
-  description: "Panel kendali administrasi paket wisata, jadwal, artikel, dan pemesanan Trip Banyuwangi.",
+  title: "Dashboard Admin | Banyuwangi Trip",
+  description: "Panel kendali administrasi paket wisata, jadwal, artikel, dan pemesanan Banyuwangi Trip.",
 };
 
 interface DashboardStats {

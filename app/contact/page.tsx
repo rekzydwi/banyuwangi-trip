@@ -4,9 +4,12 @@ import { Footer } from "@/components/Footer";
 import { ContactFormClient } from "@/components/contact/ContactFormClient";
 
 export const metadata: Metadata = {
-  title: "Contact Us | Trip Banyuwangi",
+  title: "Hubungi Kami",
   description:
-    "Hubungi tim Trip Banyuwangi untuk konsultasi paket wisata, pemesanan grup, atau informasi rute perjalanan di Banyuwangi.",
+    "Hubungi tim Banyuwangi Trip untuk konsultasi paket wisata, pemesanan grup, atau informasi rute perjalanan di Banyuwangi.",
+  alternates: {
+    canonical: "/contact",
+  },
 };
 
 export default function ContactPage() {

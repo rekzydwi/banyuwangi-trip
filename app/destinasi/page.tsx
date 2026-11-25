@@ -5,13 +5,17 @@ import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 
 export const metadata: Metadata = {
-  title: "Destinasi Wisata Banyuwangi — Panduan Eksplorasi The Sunrise of Java",
+  title: "Destinasi Wisata Banyuwangi — Panduan Eksplorasi",
   description:
     "Jelajahi panduan lengkap destinasi wisata populer Banyuwangi: Kawah Ijen, Taman Nasional Baluran, Hutan De Djawatan, Teluk Hijau, Bangsring Underwater, hingga Pulau Merah.",
+  alternates: {
+    canonical: "/destinasi",
+  },
   openGraph: {
     title: "Destinasi Wisata Banyuwangi — The Sunrise of Java",
     description:
       "Temukan keajaiban alam Banyuwangi dari puncak gunung api hingga surga bahari bersama Banyuwangi Trip.",
+    url: "/destinasi",
   },
 };
 

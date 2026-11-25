@@ -12,9 +12,12 @@ import {
 import { ArticleListClient } from "@/components/articles/ArticleListClient";
 
 export const metadata: Metadata = {
-  title: "Artikel & Panduan Wisata Banyuwangi | Trip Banyuwangi",
+  title: "Artikel & Panduan Wisata Banyuwangi",
   description:
     "Temukan panduan lengkap wisata alam Kawah Ijen, Baluran, Pulau Menjangan, kuliner khas, dan tips perjalanan terlengkap di Banyuwangi.",
+  alternates: {
+    canonical: "/artikel",
+  },
 };
 
 const FALLBACK_HERO_IMAGE =

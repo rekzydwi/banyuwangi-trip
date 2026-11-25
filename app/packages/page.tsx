@@ -4,9 +4,12 @@ import { getAllPackages } from "@/lib/trip-catalog";
 import { PackageListingView } from "@/components/packages/PackageListingView";
 
 export const metadata: Metadata = {
-  title: "Semua Paket Wisata | Trip Banyuwangi",
+  title: "Semua Paket Wisata",
   description:
     "Daftar lengkap paket wisata open trip dan private tour di Banyuwangi. Temukan paket liburan impian Anda dengan harga transparan dan pemandu lokal profesional.",
+  alternates: {
+    canonical: "/packages",
+  },
 };
 
 export default async function AllPackagesPage() {
