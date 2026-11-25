@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import {
   getPublishedTripBySlug,
@@ -12,6 +13,7 @@ import { TripItinerary } from "@/components/trip-detail/TripItinerary";
 import { TripBookingWidget } from "@/components/trip-detail/TripBookingWidget";
 import { formatIDR } from "@/lib/currency";
 import { getPublishedArticles, type TransformedArticle } from "@/lib/article-db";
+import { SITE_NAME, absoluteUrl, jsonLdScript } from "@/lib/seo-config";
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -25,29 +27,55 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     return {
       title: "Paket Wisata Tidak Ditemukan",
       description: "Paket wisata yang Anda tuju tidak ditemukan atau belum dipublikasikan.",
+      robots: { index: false, follow: false },
     };
   }
 
   const metaTitle = trip.seoTitle || trip.title;
-  const metaDesc =
-    trip.seoDescription ||
-    trip.tagline ||
-    trip.description.slice(0, 155).replace(/\n/g, " ");
+  let metaDesc = trip.seoDescription || trip.tagline;
+  if (!metaDesc) {
+    const raw = trip.description.replace(/\s+/g, " ").trim();
+    if (raw.length <= 155) {
+      metaDesc = raw;
+    } else {
+      const trimmed = raw.slice(0, 155);
+      const lastSpace = trimmed.lastIndexOf(" ");
+      metaDesc = (lastSpace > 100 ? trimmed.slice(0, lastSpace) : trimmed) + "…";
+    }
+  }
 
-  return {
-    title: metaTitle,
-    description: metaDesc,
-    openGraph: {
-      title: metaTitle,
-      description: metaDesc,
-      images: [
+  const tripPath = `/trips/${trip.slug}`;
+  const images = trip.coverImage
+    ? [
         {
           url: trip.coverImage,
           width: 1200,
           height: 630,
           alt: trip.title,
         },
-      ],
+      ]
+    : undefined;
+
+  return {
+    title: metaTitle,
+    description: metaDesc,
+    alternates: {
+      canonical: tripPath,
+    },
+    openGraph: {
+      type: "website",
+      url: tripPath,
+      siteName: SITE_NAME,
+      locale: "id_ID",
+      title: metaTitle,
+      description: metaDesc,
+      images,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: metaTitle,
+      description: metaDesc,
+      images: trip.coverImage ? [trip.coverImage] : undefined,
     },
   };
 }
@@ -57,46 +85,135 @@ export default async function TripDetailPage({ params }: PageProps) {
   const { slug } = await params;
   const trip = await getPublishedTripBySlug(slug, { incrementView: true });
 
-  // 1. Not Found / Unpublished State
+  // 1. Not Found / Unpublished State (Soft 404 Fix: delegasikan ke not-found.tsx)
   if (!trip) {
-    return (
-      <div className="min-h-screen flex flex-col bg-slate-50 text-slate-800">
-        <Navbar />
-        <main className="flex-1 container-wide py-16 sm:py-24 flex items-center justify-center">
-          <div className="max-w-md w-full bg-white rounded-3xl border border-slate-200/90 p-8 sm:p-10 text-center shadow-sm">
-            <div className="w-16 h-16 rounded-2xl bg-amber-50 text-amber-600 mx-auto flex items-center justify-center mb-4">
-              <svg
-                className="w-8 h-8"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={1.5}
-                  d="M12 9v3.75m9-.75a9 9 0 1 1-18 0 9 9 0 0 1 18 0Zm-9 3.75h.008v.008H12v-.008Z"
-                />
-              </svg>
-            </div>
-            <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 mb-2">
-              Paket Wisata Tidak Ditemukan
-            </h1>
-            <p className="text-xs sm:text-sm text-slate-500 leading-relaxed mb-6">
-              Paket trip ini mungkin sudah tidak aktif, sedang diperbarui jadwalnya oleh pengelola, atau URL yang Anda masukkan kurang tepat.
-            </p>
-            <Link
-              href="/#paket-wisata"
-              className="btn-primary text-xs sm:text-sm font-bold px-5 py-2.5 rounded-xl inline-flex items-center gap-2 shadow-sm"
-            >
-              <span>Kembali ke Katalog Paket</span>
-            </Link>
-          </div>
-        </main>
-        <Footer />
-      </div>
-    );
+    notFound();
   }
+
+  // 2. Schema Structured Data (JSON-LD) - TouristTrip + Product
+  const tripUrl = absoluteUrl(`/trips/${trip.slug}`);
+  const schemaImages: string[] = [trip.coverImage];
+  if (trip.images && trip.images.length > 0) {
+    for (const img of trip.images) {
+      if (img.imageUrl && !schemaImages.includes(img.imageUrl)) {
+        schemaImages.push(img.imageUrl);
+      }
+    }
+  }
+
+  const breadcrumbJsonLd = {
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      {
+        "@type": "ListItem",
+        position: 1,
+        name: "Beranda",
+        item: absoluteUrl("/"),
+      },
+      {
+        "@type": "ListItem",
+        position: 2,
+        name: "Paket Wisata",
+        item: absoluteUrl("/packages"),
+      },
+      {
+        "@type": "ListItem",
+        position: 3,
+        name: trip.title,
+        item: tripUrl,
+      },
+    ],
+  };
+
+  // Offers & Availability dari packageTiers aktif
+  const activeTiers = trip.packageTiers.filter(
+    (tier) => Number(tier.basePrice) > 0
+  );
+  const hasAvailableSeats = trip.schedules.some(
+    (s) => s.isBookable && s.availableSeats > 0 && s.packages.length > 0
+  );
+  const availability = hasAvailableSeats
+    ? "https://schema.org/InStock"
+    : "https://schema.org/OutOfStock";
+
+  let offersData: Record<string, unknown> | undefined = undefined;
+  if (activeTiers.length === 1) {
+    offersData = {
+      "@type": "Offer",
+      priceCurrency: "IDR",
+      price: Number(activeTiers[0].basePrice),
+      availability,
+      url: tripUrl,
+    };
+  } else if (activeTiers.length > 1) {
+    const prices = activeTiers.map((t) => Number(t.basePrice));
+    offersData = {
+      "@type": "AggregateOffer",
+      priceCurrency: "IDR",
+      lowPrice: Math.min(...prices),
+      highPrice: Math.max(...prices),
+      offerCount: prices.length,
+      availability,
+      url: tripUrl,
+    };
+  }
+
+  // Itinerary ItemList
+  const itineraryData =
+    trip.itineraries && trip.itineraries.length > 0
+      ? {
+          "@type": "ItemList",
+          numberOfItems: trip.itineraries.length,
+          itemListElement: trip.itineraries.map((it, idx) => ({
+            "@type": "ListItem",
+            position: idx + 1,
+            name: `Hari ${it.dayNumber}: ${it.title}`,
+            ...(it.description ? { description: it.description } : {}),
+          })),
+        }
+      : undefined;
+
+  // AggregateRating (HANYA jika rating > 0 dan reviewCount > 0)
+  const ratingVal = Number(trip.rating);
+  const hasValidRating = trip.reviewCount > 0 && ratingVal > 0;
+  const ratingData = hasValidRating
+    ? {
+        "@type": "AggregateRating",
+        ratingValue: ratingVal,
+        reviewCount: trip.reviewCount,
+        bestRating: 5,
+        worstRating: 1,
+      }
+    : undefined;
+
+  const tripJsonLd: Record<string, unknown> = {
+    "@type": ["TouristTrip", "Product"],
+    name: trip.title,
+    description:
+      trip.seoDescription ||
+      trip.tagline ||
+      trip.description.slice(0, 300).trim(),
+    image: schemaImages,
+    url: tripUrl,
+    ...(trip.category ? { touristType: trip.category } : {}),
+    provider: {
+      "@type": "TravelAgency",
+      "@id": absoluteUrl("/#organization"),
+      name: SITE_NAME,
+    },
+    brand: {
+      "@type": "Brand",
+      name: SITE_NAME,
+    },
+    ...(offersData ? { offers: offersData } : {}),
+    ...(itineraryData ? { itinerary: itineraryData } : {}),
+    ...(ratingData ? { aggregateRating: ratingData } : {}),
+  };
+
+  const schemaGraph = {
+    "@context": "https://schema.org",
+    "@graph": [breadcrumbJsonLd, tripJsonLd],
+  };
 
   const mapUrl =
     trip.meetingPointLat && trip.meetingPointLng
@@ -123,6 +240,11 @@ export default async function TripDetailPage({ params }: PageProps) {
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 text-slate-800">
+      {/* Schema Structured Data (JSON-LD) - TouristTrip + Product */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: jsonLdScript(schemaGraph) }}
+      />
       <Navbar />
 
       {/* Breadcrumbs & Navigation Bar */}
@@ -497,6 +619,7 @@ export default async function TripDetailPage({ params }: PageProps) {
                       alt={art.coverImageAlt || art.title}
                       className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
                       loading="lazy"
+                      decoding="async"
                     />
                     <div className="absolute top-3 left-3">
                       <span className="px-2.5 py-1 rounded-lg bg-white/90 backdrop-blur-xs text-[11px] font-bold text-slate-800 shadow-2xs">
