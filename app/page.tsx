@@ -197,11 +197,6 @@ export default async function HomePage() {
         {/* Hero Content (Strictly matching reference) */}
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full pt-32 pb-20 sm:py-36">
           <div className="max-w-2xl text-left">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-[#3B9ECF] text-xs font-bold uppercase tracking-wider mb-5 animate-fade-in-up">
-              <span className="w-2 h-2 rounded-full bg-[#3B9ECF] animate-pulse" />
-              <span>Tripture Experience Banyuwangi</span>
-            </div>
-
             <h1 className="text-4xl sm:text-6xl md:text-7xl lg:text-[76px] font-extrabold text-white tracking-tight leading-[1.08] mb-6 drop-shadow-md font-sans animate-fade-in-up">
               fine more experience
             </h1>
