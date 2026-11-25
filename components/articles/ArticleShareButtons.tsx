@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { absoluteUrl } from "@/lib/seo-config";
 
 interface ArticleShareButtonsProps {
   title: string;
@@ -15,7 +16,7 @@ export function ArticleShareButtons({ title, slug }: ArticleShareButtonsProps) {
     if (typeof window !== "undefined" && window.location?.href) {
       return window.location.href;
     }
-    return `https://tripbanyuwangi.id/artikel/${slug}`;
+    return absoluteUrl(`/artikel/${slug}`);
   };
 
   const handleShareWhatsApp = () => {

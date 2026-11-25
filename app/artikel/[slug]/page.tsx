@@ -9,6 +9,7 @@ import {
   getRelatedArticlesFromDb,
   getPrevNextArticles,
 } from "@/lib/article-db";
+import { SITE_NAME, getSiteUrl, absoluteUrl } from "@/lib/seo-config";
 import { extractHeadingsFromBlocks } from "@/lib/article-cms";
 import { ArticleContentRenderer } from "@/components/articles/ArticleContentRenderer";
 import { ArticleTableOfContents } from "@/components/articles/ArticleTableOfContents";
@@ -37,16 +38,16 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
   if (!article) {
     return {
-      title: "Artikel Tidak Ditemukan | Trip Banyuwangi",
+      title: "Artikel Tidak Ditemukan",
       description: "Halaman artikel yang Anda cari tidak tersedia atau telah diarsipkan.",
       robots: { index: false, follow: false },
     };
   }
 
-  const title = article.seoTitle || `${article.title} | Trip Banyuwangi`;
+  const title = article.seoTitle || article.title;
   const description = article.seoDescription || article.excerpt;
   const canonicalUrl =
-    article.canonicalUrl || `https://tripbanyuwangi.id/artikel/${article.slug}`;
+    article.canonicalUrl || absoluteUrl(`/artikel/${article.slug}`);
 
   return {
     title,
@@ -57,8 +58,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     openGraph: {
       title,
       description,
-      url: `https://tripbanyuwangi.id/artikel/${article.slug}`,
-      siteName: "Trip Banyuwangi",
+      url: absoluteUrl(`/artikel/${article.slug}`),
+      siteName: SITE_NAME,
       locale: "id_ID",
       type: "article",
       publishedTime: article.publishedAt || undefined,
@@ -107,14 +108,8 @@ export default async function ArticleDetailPage({ params }: PageProps) {
   const authorInitials = getAuthorInitials(article.authorName);
 
   // 3. Susun Structured Data (JSON-LD) schema.org
-  const baseUrl = (
-    process.env.NEXT_PUBLIC_SITE_URL ||
-    (process.env.VERCEL_PROJECT_PRODUCTION_URL
-      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
-      : "https://tripbanyuwangi.id")
-  ).replace(/\/$/, "");
-
-  const articleUrl = `${baseUrl}/artikel/${article.slug}`;
+  const baseUrl = getSiteUrl();
+  const articleUrl = absoluteUrl(`/artikel/${article.slug}`);
 
   const breadcrumbJsonLd = {
     "@context": "https://schema.org",
@@ -123,7 +118,7 @@ export default async function ArticleDetailPage({ params }: PageProps) {
       {
         "@type": "ListItem",
         position: 1,
-        name: "Home",
+        name: "Beranda",
         item: `${baseUrl}/`,
       },
       {
@@ -154,23 +149,25 @@ export default async function ArticleDetailPage({ params }: PageProps) {
       "@type": "WebPage",
       "@id": articleUrl,
     },
+    inLanguage: "id-ID",
+    isPartOf: {
+      "@type": "WebSite",
+      "@id": `${baseUrl}/#website`,
+    },
     headline: article.title,
     description: article.seoDescription || article.excerpt,
     image: [article.coverImage],
-    datePublished: article.publishedAt || article.createdAt,
-    dateModified: article.updatedAt,
+    datePublished: new Date(article.publishedAt || article.createdAt).toISOString(),
+    dateModified: new Date(article.updatedAt).toISOString(),
     author: {
       "@type": "Person",
       name: article.authorName,
       ...(article.authorImage ? { image: article.authorImage } : {}),
     },
     publisher: {
-      "@type": "Organization",
-      name: "Trip Banyuwangi",
-      logo: {
-        "@type": "ImageObject",
-        url: `${baseUrl}/favicon.ico`,
-      },
+      "@type": "TravelAgency",
+      "@id": `${baseUrl}/#organization`,
+      name: SITE_NAME,
     },
     ...(article.tags && article.tags.length > 0
       ? { keywords: article.tags.join(", ") }

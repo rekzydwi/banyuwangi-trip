@@ -7,6 +7,7 @@ import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { TripCard, type TripCardData } from "@/components/TripCard";
 import { getPublishedArticles } from "@/lib/article-db";
+import { SiteJsonLd } from "@/components/seo/SiteJsonLd";
 
 export const instant = false;
 
@@ -181,6 +182,7 @@ export default async function HomePage() {
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 text-slate-800">
+      <SiteJsonLd />
       {/* ─── 1. Header / Navbar (Transparent on Hero) ─── */}
       <Navbar />
 
@@ -189,7 +191,7 @@ export default async function HomePage() {
         {/* Scenic Kawah Ijen / Coastal Mountain Backdrop */}
         <Image
           src="https://images.unsplash.com/photo-1544644181-1484b3fdfc62?auto=format&fit=crop&w=2400&q=85"
-          alt="fine more experience - Banyuwangi"
+          alt="fine more experience - Banyuwangi Trip"
           fill
           priority
           sizes="100vw"
