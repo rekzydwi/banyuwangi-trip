@@ -3,6 +3,7 @@ import { Inter } from "next/font/google";
 import Providers from "./providers";
 import "./globals.css";
 import { SITE_NAME, getSiteUrl } from "@/lib/seo-config";
+import { GoogleAnalytics } from "@/components/seo/GoogleAnalytics";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -59,6 +60,7 @@ export default function RootLayout({
       data-scroll-behavior="smooth"
     >
       <body className="min-h-full flex flex-col font-sans">
+        <GoogleAnalytics />
         <Providers>{children}</Providers>
       </body>
     </html>

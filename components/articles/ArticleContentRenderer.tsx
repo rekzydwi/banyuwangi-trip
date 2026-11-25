@@ -217,6 +217,7 @@ export function ArticleBlockRenderer({
               alt={block.alt || "Gambar artikel"}
               className="w-full object-cover max-h-[520px]"
               loading="lazy"
+              decoding="async"
             />
           </div>
           {(block.caption || block.alt) && (

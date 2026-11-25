@@ -255,6 +255,8 @@ export default async function ArticleDetailPage({ params }: PageProps) {
                 src={article.authorImage}
                 alt={article.authorName}
                 className="w-10 h-10 rounded-full object-cover border border-[#E2EAF0] shrink-0"
+                loading="lazy"
+                decoding="async"
               />
             ) : (
               <div className="w-10 h-10 rounded-full bg-[#3B9ECF] text-white font-bold flex items-center justify-center text-xs shrink-0 shadow-xs">

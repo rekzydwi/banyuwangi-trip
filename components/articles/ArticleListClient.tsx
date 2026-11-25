@@ -574,6 +574,8 @@ function ArticleCard({ article }: { article: TransformedArticle }) {
                 src={article.authorImage}
                 alt={article.authorName}
                 className="w-5 h-5 rounded-full object-cover shrink-0"
+                loading="lazy"
+                decoding="async"
               />
             ) : (
               <div className="w-5 h-5 rounded-full bg-[#3B9ECF] text-white font-bold flex items-center justify-center text-[10px] shrink-0">
