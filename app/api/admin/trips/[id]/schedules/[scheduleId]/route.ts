@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin, formatAuthError } from "@/lib/auth";
 import { TripScheduleUpdateSchema } from "@/lib/trip-validators";
+import { calculateH2BookingCutoff } from "@/lib/trip-service";
 import { Prisma } from "@prisma/client";
 
 export async function GET(
@@ -77,9 +78,15 @@ export async function PATCH(
       );
     }
 
-    // Departure date check against cutoff
+    // Departure date check against cutoff (Kebijakan H-2)
     const newDepDate = parsed.data.departureDate ?? existing.departureDate;
-    const newCutoff = parsed.data.bookingCutoffAt ?? existing.bookingCutoffAt;
+    const newCutoff =
+      parsed.data.bookingCutoffAt !== undefined
+        ? parsed.data.bookingCutoffAt
+        : parsed.data.departureDate !== undefined
+        ? calculateH2BookingCutoff(newDepDate)
+        : existing.bookingCutoffAt;
+
     if (newDepDate <= newCutoff) {
       return NextResponse.json(
         {
@@ -115,6 +122,8 @@ export async function PATCH(
     }
     if (parsed.data.bookingCutoffAt !== undefined) {
       updateData.bookingCutoffAt = parsed.data.bookingCutoffAt;
+    } else if (parsed.data.departureDate !== undefined) {
+      updateData.bookingCutoffAt = newCutoff;
     }
     if (parsed.data.allowLastMinute !== undefined) {
       updateData.allowLastMinute = parsed.data.allowLastMinute;

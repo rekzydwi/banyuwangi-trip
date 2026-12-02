@@ -97,6 +97,27 @@ function formatDateTimeID(isoString: string): string {
   }
 }
 
+function formatDateTimeWIB(isoString?: string | null): string {
+  if (!isoString) return "-";
+  try {
+    const d = new Date(isoString);
+    if (isNaN(d.getTime())) return isoString;
+    return (
+      new Intl.DateTimeFormat("id-ID", {
+        timeZone: "Asia/Jakarta",
+        weekday: "short",
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+      }).format(d) + " WIB"
+    );
+  } catch {
+    return isoString;
+  }
+}
+
 // Convert ISO string to HTML datetime-local input string YYYY-MM-DDTHH:MM
 function toInputDateTime(isoString?: string | null): string {
   if (!isoString) return "";
@@ -113,6 +134,15 @@ function toInputDateTime(isoString?: string | null): string {
   } catch {
     return "";
   }
+}
+
+// Menghitung input string cutoff H-2 (48 jam sebelum keberangkatan)
+function calculateH2CutoffInput(depDateStr: string): string {
+  if (!depDateStr) return "";
+  const d = new Date(depDateStr);
+  if (isNaN(d.getTime())) return "";
+  const cutoff = new Date(d.getTime() - 48 * 60 * 60 * 1000);
+  return toInputDateTime(cutoff.toISOString());
 }
 
 export function TripSchedulesModal({
@@ -145,7 +175,7 @@ export function TripSchedulesModal({
     returnDate: "",
     maxQuota: "20",
     bookingCutoffAt: "",
-    allowLastMinute: false,
+    allowLastMinute: true,
     requiresApprovalIfLastMinute: true,
     status: "OPEN",
     notes: "",
@@ -229,7 +259,7 @@ export function TripSchedulesModal({
     }
   }, [isOpen, tripId, fetchSchedulesAndTiers]);
 
-  // Analisis hubungan antara tanggal keberangkatan dan cutoff reservasi
+  // Analisis hubungan antara tanggal keberangkatan dan cutoff reservasi (Kebijakan H-2)
   const cutoffAnalysis = useMemo(() => {
     if (!formData.departureDate || !formData.bookingCutoffAt) return null;
 
@@ -248,11 +278,22 @@ export function TripSchedulesModal({
       };
     }
 
+    const diffHours = (depDate.getTime() - cutDate.getTime()) / (1000 * 60 * 60);
+    const isExactH2 = Math.abs(diffHours - 48) < 0.05;
+
     if (cutDate.getTime() < now.getTime()) {
       return {
         level: "warning" as const,
         message:
-          "Cutoff reservasi sudah terlewati. Jika jadwal disimpan dengan konfigurasi ini, pemesanan baru dapat dikategorikan sebagai last-minute.",
+          `Waktu cutoff reservasi (${diffHours.toFixed(1)} jam sebelum keberangkatan) telah terlewat. Pemesanan baru akan otomatis masuk kategori Last-Minute dan memerlukan persetujuan admin sebelum pembayaran.`,
+        showSuggestOption: !isExactH2,
+      };
+    }
+
+    if (!isExactH2) {
+      return {
+        level: "info" as const,
+        message: `Cutoff saat ini disetel ${diffHours.toFixed(1)} jam sebelum keberangkatan (Standar kebijakan resmi adalah H-2 / 48 jam).`,
         showSuggestOption: true,
       };
     }
@@ -260,44 +301,28 @@ export function TripSchedulesModal({
     return null;
   }, [formData.departureDate, formData.bookingCutoffAt]);
 
-  // Memberikan opsi kepada admin untuk menyesuaikan cutoff secara cerdas saat departureDate berubah
+  // Menyesuaikan cutoff otomatis tepat H-2 (48 jam sebelum keberangkatan)
   function handleSuggestCutoff() {
     if (!formData.departureDate) return;
-    const depDate = new Date(formData.departureDate);
-    if (isNaN(depDate.getTime())) return;
-
-    // Default saran: awal hari keberangkatan (00:00), atau 6 jam sebelum keberangkatan jika waktu trip dini hari/pagi
-    const suggested = new Date(depDate.getTime());
-    suggested.setHours(0, 0, 0, 0);
-    if (depDate.getTime() <= suggested.getTime() + 6 * 60 * 60 * 1000) {
-      suggested.setTime(depDate.getTime() - 6 * 60 * 60 * 1000);
+    const cutoffInput = calculateH2CutoffInput(formData.departureDate);
+    if (cutoffInput) {
+      setFormData((prev) => ({
+        ...prev,
+        bookingCutoffAt: cutoffInput,
+      }));
     }
-
-    // Pastikan cutoff saran tidak berada di masa lalu jika waktu keberangkatan di masa depan
-    const now = new Date();
-    if (suggested.getTime() < now.getTime() && depDate.getTime() > now.getTime()) {
-      suggested.setTime(
-        now.getTime() + Math.floor((depDate.getTime() - now.getTime()) / 2)
-      );
-    }
-
-    setFormData((prev) => ({
-      ...prev,
-      bookingCutoffAt: toInputDateTime(suggested.toISOString()),
-    }));
   }
 
   // Handle Add New Schedule
   function handleAddNew() {
     setEditingSchedule(null);
 
-    // Default dates: tomorrow at 06:00, cutoff today 23:59
-    const tomorrow = new Date();
-    tomorrow.setDate(tomorrow.getDate() + 1);
-    tomorrow.setHours(6, 0, 0, 0);
+    // Default dates: 7 hari ke depan jam 06:00, cutoff tepat 48 jam sebelumnya (H-2)
+    const defaultDeparture = new Date();
+    defaultDeparture.setDate(defaultDeparture.getDate() + 7);
+    defaultDeparture.setHours(6, 0, 0, 0);
 
-    const cutoff = new Date(tomorrow);
-    cutoff.setHours(0, 0, 0, 0); // 6 hours before departure
+    const defaultCutoff = new Date(defaultDeparture.getTime() - 48 * 60 * 60 * 1000);
 
     const initialPackages = availableTiers
       .filter((t) => t.isActive)
@@ -308,11 +333,11 @@ export function TripSchedulesModal({
       }));
 
     setFormData({
-      departureDate: toInputDateTime(tomorrow.toISOString()),
+      departureDate: toInputDateTime(defaultDeparture.toISOString()),
       returnDate: "",
       maxQuota: "20",
-      bookingCutoffAt: toInputDateTime(cutoff.toISOString()),
-      allowLastMinute: false,
+      bookingCutoffAt: toInputDateTime(defaultCutoff.toISOString()),
+      allowLastMinute: true,
       requiresApprovalIfLastMinute: true,
       status: "OPEN",
       notes: "",
@@ -765,14 +790,14 @@ export function TripSchedulesModal({
 
                             {/* Cutoff & Last-minute Info */}
                             <p className="text-xs text-slate-500 flex items-center flex-wrap gap-2 mt-1">
-                              <span>Cutoff: {formatDateTimeID(sch.bookingCutoffAt)}</span>
+                              <span>Cutoff: {formatDateTimeWIB(sch.bookingCutoffAt)} (H-2)</span>
                               <span>•</span>
                               <span>
                                 Last-Minute:{" "}
                                 <strong className={sch.allowLastMinute ? "text-sky-600" : "text-slate-600"}>
                                   {sch.allowLastMinute
                                     ? sch.requiresApprovalIfLastMinute
-                                      ? "Diizinkan (Perlu Review)"
+                                      ? "Diizinkan (Perlu Review Admin)"
                                       : "Diizinkan Instan"
                                     : "Tidak Diizinkan"}
                                 </strong>
@@ -988,6 +1013,17 @@ export function TripSchedulesModal({
                 </div>
               )}
 
+              {/* Kebijakan Cutoff H-2 Banner */}
+              <div className="p-3.5 bg-teal-50 border border-teal-200 rounded-xl text-xs text-teal-900 flex items-start gap-2.5">
+                <span className="text-base leading-none">ℹ️</span>
+                <div className="space-y-0.5">
+                  <p className="font-bold text-teal-950">Kebijakan Pemesanan H-2 Trip Banyuwangi</p>
+                  <p className="text-[11px] text-teal-800 leading-relaxed">
+                    Cutoff reservasi reguler diatur <strong>48 jam sebelum keberangkatan (H-2)</strong>. Saat tanggal keberangkatan dipilih, sistem otomatis menghitung cutoff H-2. Mulai H-2, booking tetap dibuka (Last-Minute) namun wajib menunggu persetujuan admin sebelum pembayaran.
+                  </p>
+                </div>
+              </div>
+
               {/* 1. Tanggal Keberangkatan, Kepulangan & Cutoff */}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 p-4 rounded-2xl bg-slate-50/80 border border-slate-200">
                 <div>
@@ -998,7 +1034,15 @@ export function TripSchedulesModal({
                     type="datetime-local"
                     required
                     value={formData.departureDate}
-                    onChange={(e) => setFormData((prev) => ({ ...prev, departureDate: e.target.value }))}
+                    onChange={(e) => {
+                      const newDep = e.target.value;
+                      const autoCutoff = calculateH2CutoffInput(newDep);
+                      setFormData((prev) => ({
+                        ...prev,
+                        departureDate: newDep,
+                        ...(autoCutoff ? { bookingCutoffAt: autoCutoff } : {}),
+                      }));
+                    }}
                     className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs text-slate-900 focus:outline-teal-500 bg-white"
                   />
                   <p className="text-[10px] text-slate-400 mt-1">Waktu trip dimulai</p>
@@ -1018,9 +1062,21 @@ export function TripSchedulesModal({
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-slate-800 mb-1">
-                    Batas Akhir Reservasi (Cutoff) <span className="text-red-500">*</span>
-                  </label>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="block text-xs font-bold text-slate-800">
+                      Batas Akhir Reservasi (Cutoff) <span className="text-red-500">*</span>
+                    </label>
+                    {formData.departureDate && (
+                      <button
+                        type="button"
+                        onClick={handleSuggestCutoff}
+                        className="text-[10px] text-teal-600 hover:text-teal-700 font-semibold cursor-pointer underline"
+                        title="Reset ke tepat 48 jam sebelum keberangkatan"
+                      >
+                        Reset H-2
+                      </button>
+                    )}
+                  </div>
                   <input
                     type="datetime-local"
                     required
@@ -1028,7 +1084,11 @@ export function TripSchedulesModal({
                     onChange={(e) => setFormData((prev) => ({ ...prev, bookingCutoffAt: e.target.value }))}
                     className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs text-slate-900 focus:outline-teal-500 bg-white"
                   />
-                  <p className="text-[10px] text-slate-400 mt-1">Harus sebelum keberangkatan</p>
+                  <p className="text-[10px] text-teal-700 font-medium mt-1">
+                    {formData.bookingCutoffAt
+                      ? `WIB: ${formatDateTimeWIB(formData.bookingCutoffAt)}`
+                      : "Otomatis 48 jam sebelum keberangkatan"}
+                  </p>
                 </div>
               </div>
 

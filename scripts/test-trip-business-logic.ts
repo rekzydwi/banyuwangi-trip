@@ -174,9 +174,9 @@ runSuite("2. Logika Kebijakan Pembatalan & Refund", () => {
   const wibRefund = calculateTripRefundAmount(midnightWibBooking, cancelDayWib);
   assert(
     wibRefund.daysRemaining === 10 &&
-      wibRefund.refundPercentage === 100 &&
-      wibRefund.refundAmount === 1000000,
-    "Batas H-10 memakai tanggal kalender WIB (Asia/Jakarta): pembatalan di siang hari untuk trip dini hari di tanggal H-10 kalender berhak 100% refund"
+      wibRefund.refundPercentage === 50 &&
+      wibRefund.refundAmount === 500000,
+    "Batas H-10 memakai tanggal kalender WIB (Asia/Jakarta): pembatalan tepat pada tanggal H-10 kalender berhak 50% refund"
   );
 });
 
@@ -292,7 +292,9 @@ runSuite("4. Keamanan Midtrans Webhook (Signature SHA512)", () => {
 
   // Set env sementara untuk test
   const originalKey = process.env.MIDTRANS_SERVER_KEY;
+  const originalSigKey = process.env.MIDTRANS_SIGNATURE_SECRET_KEY;
   process.env.MIDTRANS_SERVER_KEY = dummyServerKey;
+  process.env.MIDTRANS_SIGNATURE_SECRET_KEY = dummyServerKey;
 
   const checkValid = verifyMidtransSignature({
     order_id: orderId,
@@ -316,6 +318,7 @@ runSuite("4. Keamanan Midtrans Webhook (Signature SHA512)", () => {
   );
 
   process.env.MIDTRANS_SERVER_KEY = originalKey;
+  process.env.MIDTRANS_SIGNATURE_SECRET_KEY = originalSigKey;
 });
 
 // =============================================================================

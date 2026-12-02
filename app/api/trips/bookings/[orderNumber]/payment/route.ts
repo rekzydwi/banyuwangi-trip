@@ -348,7 +348,9 @@ export async function POST(
         // Jika buyer ingin mengganti metode pembayaran, transaksi lama HARUS dibatalkan terlebih dahulu ke Midtrans API
         if (!isSameMethod && body.changePaymentMethod === true) {
           try {
-            const cancelRes = await cancelMidtransTransaction(existingPendingPayment.midtransOrderId);
+            const cancelRes = await cancelMidtransTransaction(existingPendingPayment.midtransOrderId, {
+              expectedAmount: Number(existingPendingPayment.amount),
+            });
 
             if (cancelRes.isAlreadyPaid) {
               return NextResponse.json(
@@ -558,7 +560,7 @@ export async function POST(
         ],
       });
 
-      normalized = parseChargeResponse(chargeRes, paymentMethod);
+      normalized = await parseChargeResponse(chargeRes, paymentMethod);
 
       try {
         await prisma.tripPayment.update({

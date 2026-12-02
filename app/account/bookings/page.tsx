@@ -8,6 +8,11 @@ import { useAuth } from "@/context/auth-context";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { formatIDR } from "@/lib/currency";
+import {
+  BuyerRefundSection,
+  BUYER_REFUND_STATUS_META,
+  type BuyerRefundDetail,
+} from "@/components/account/BuyerRefundSection";
 
 interface BookingItemDetail {
   id: string;
@@ -79,6 +84,7 @@ interface BuyerBooking {
   } | null;
   items: BookingItemDetail[];
   payments: BookingPaymentDetail[];
+  refunds?: BuyerRefundDetail[];
 }
 
 interface PaginationInfo {
@@ -395,6 +401,7 @@ function BookingsListContent() {
         throw new Error(json?.error || "Gagal membatalkan pesanan");
       }
       setCancelSuccess(json.message || "Pesanan berhasil dibatalkan.");
+      setExpandedId(cancelModalBooking.id);
       await fetchBookings();
     } catch (err: unknown) {
       setCancelError(
@@ -694,6 +701,22 @@ function BookingsListContent() {
                         ? "DP Terbayar"
                         : "Belum Bayar"}
                     </span>
+
+                    {/* Status Refund Ringkas (Jika ada pengajuan refund) */}
+                    {booking.refunds && booking.refunds.length > 0 && (() => {
+                      const latestRefund = booking.refunds[0];
+                      const refundMeta =
+                        BUYER_REFUND_STATUS_META[latestRefund.status] ||
+                        BUYER_REFUND_STATUS_META.REQUESTED;
+                      return (
+                        <span
+                          className={`text-[10px] font-bold px-2 py-0.5 rounded-md inline-flex items-center gap-1 ${refundMeta.badgeClass}`}
+                        >
+                          <span className={`w-1.5 h-1.5 rounded-full ${refundMeta.dotClass}`} />
+                          <span>Refund: {refundMeta.label}</span>
+                        </span>
+                      );
+                    })()}
                   </div>
                 </div>
 
@@ -929,6 +952,17 @@ function BookingsListContent() {
                         <strong>Alasan Pembatalan:</strong> {booking.cancellationReason}
                       </div>
                     )}
+
+                    {/* Pelacakan Refund & Formulir Rekening Refund */}
+                    <BuyerRefundSection
+                      orderNumber={booking.orderNumber}
+                      bookingStatus={booking.status}
+                      isDeposit={booking.isDeposit}
+                      depositAmount={booking.depositAmount}
+                      paidAmount={booking.paidAmount}
+                      refunds={booking.refunds}
+                      onRefreshBookings={fetchBookings}
+                    />
 
                     {/* Aksi Pembayaran & Pembatalan Jika Masih Aktif */}
                     <div className="pt-2 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100">
@@ -1182,7 +1216,7 @@ function BookingsListContent() {
 
                 {/* Render Instruksi sesuai Metode */}
                 {paymentResult.qrUrl ? (
-                  /* QRIS */
+                  /* QRIS Valid */
                   <div className="bg-white border border-slate-200 rounded-xl p-4 text-center space-y-3">
                     <span className="text-xs font-bold text-slate-900 block">
                       Scan QRIS Menggunakan Aplikasi E-Wallet / Mobile Banking
@@ -1198,6 +1232,23 @@ function BookingsListContent() {
                     <p className="text-[11px] text-slate-500 max-w-xs mx-auto leading-relaxed">
                       Buka aplikasi BCA Mobile, Livin&apos; by Mandiri, GoPay, OVO, ShopeePay, atau m-Banking apa pun, lalu arahkan kamera ke kode QR di atas.
                     </p>
+                  </div>
+                ) : (paymentResult.paymentMethod === "qris" || paymentResult.paymentMethod === "gopay") ? (
+                  /* Fallback ketika QRIS belum siap / qr_string belum diterima dari Gateway */
+                  <div className="bg-amber-50/70 border border-amber-200 rounded-xl p-4 text-center space-y-3">
+                    <div className="w-10 h-10 rounded-full bg-amber-100 border border-amber-300 text-amber-700 flex items-center justify-center mx-auto">
+                      <svg className="w-5 h-5 animate-pulse" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                      </svg>
+                    </div>
+                    <div className="space-y-1">
+                      <h4 className="text-xs font-bold text-amber-900">
+                        Instruksi QRIS Sedang Diproses Gateway
+                      </h4>
+                      <p className="text-[11px] text-amber-700 max-w-xs mx-auto leading-relaxed">
+                        Kode QRIS resmi belum selesai diterbitkan oleh Midtrans. Silakan klik tombol <strong>&ldquo;Cek Status Pembayaran&rdquo;</strong> di bawah untuk menyinkronkan data atau memulihkan kode QRIS secara otomatis.
+                      </p>
+                    </div>
                   </div>
                 ) : paymentResult.vaNumber && !paymentResult.billerCode ? (
                   /* Virtual Account (BCA / BNI / BRI / Permata) */

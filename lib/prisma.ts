@@ -23,14 +23,21 @@ function createPrismaClient(): PrismaClient {
         if (prop === "$connect" || prop === "$disconnect") {
           return () => Promise.resolve();
         }
+        if ((_target as any)[prop] !== undefined) {
+          return (_target as any)[prop];
+        }
         throw new Error(
           `Prisma client is not initialized because DATABASE_URL is not set. Attempted to access: ${String(prop)}`
         );
       },
+      set(_target, prop, value) {
+        (_target as any)[prop] = value;
+        return true;
+      },
     });
   }
 
-  const adapter = new PrismaPg({ connectionString });
+  const adapter = new PrismaPg({ connectionString, max: 25 });
   return new PrismaClient({
     adapter,
     log:

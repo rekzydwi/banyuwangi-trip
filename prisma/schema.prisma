@@ -43,10 +43,12 @@ model User {
   settlementActivatedTripBookings TripBooking[] @relation("AdminSettlementActivatedTripBookings")
   tripPayments                    TripPayment[] @relation("BuyerTripPayments")
   tripRefundRequests              TripRefund[]  @relation("TripRefundRequestedBy")
+  tripRefundApproved              TripRefund[]  @relation("TripRefundApprovedBy")
+  tripRefundRejected              TripRefund[]  @relation("TripRefundRejectedBy")
   tripRefundProcessed             TripRefund[]  @relation("TripRefundProcessedBy")
 
   // Article CMS Relations
-  articles             Article[]
+  articles Article[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -458,8 +460,17 @@ model TripRefund {
   gatewayRefundId String?
   gatewayResponse Json?
 
+  bankName          String?
+  accountNumber     String?
+  accountHolderName String?
+  transferProofUrl  String?
+
   requestedById String
   requestedBy   User    @relation("TripRefundRequestedBy", fields: [requestedById], references: [id], onDelete: Restrict)
+  approvedById  String?
+  approvedBy    User?   @relation("TripRefundApprovedBy", fields: [approvedById], references: [id], onDelete: SetNull)
+  rejectedById  String?
+  rejectedBy    User?   @relation("TripRefundRejectedBy", fields: [rejectedById], references: [id], onDelete: SetNull)
   processedById String?
   processedBy   User?   @relation("TripRefundProcessedBy", fields: [processedById], references: [id], onDelete: SetNull)
 
@@ -475,6 +486,7 @@ model TripRefund {
   @@index([paymentId])
   @@index([status])
   @@index([bookingId, status])
+  @@index([status, createdAt])
 }
 
 // =============================================================================

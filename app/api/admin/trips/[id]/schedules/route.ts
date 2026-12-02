@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAdmin, formatAuthError } from "@/lib/auth";
 import { TripScheduleCreateSchema } from "@/lib/trip-validators";
+import { calculateH2BookingCutoff } from "@/lib/trip-service";
 import { Prisma } from "@prisma/client";
 
 export async function GET(
@@ -122,8 +123,12 @@ export async function POST(
       );
     }
 
+    // Departure date & Cutoff logic (Kebijakan H-2)
+    const depDate = parsed.data.departureDate;
+    const cutoffDate = parsed.data.bookingCutoffAt ?? calculateH2BookingCutoff(depDate);
+
     // Departure date must be after bookingCutoffAt
-    if (parsed.data.departureDate <= parsed.data.bookingCutoffAt) {
+    if (depDate <= cutoffDate) {
       return NextResponse.json(
         {
           error:
@@ -133,7 +138,7 @@ export async function POST(
       );
     }
 
-    if (parsed.data.returnDate && parsed.data.returnDate < parsed.data.departureDate) {
+    if (parsed.data.returnDate && parsed.data.returnDate < depDate) {
       return NextResponse.json(
         {
           error:
@@ -148,14 +153,14 @@ export async function POST(
       const createdSchedule = await tx.tripSchedule.create({
         data: {
           tripId,
-          departureDate: parsed.data.departureDate,
+          departureDate: depDate,
           returnDate: parsed.data.returnDate ?? null,
           maxQuota: parsed.data.maxQuota,
           bookedCount: 0,
           heldCount: 0,
-          bookingCutoffAt: parsed.data.bookingCutoffAt,
-          allowLastMinute: parsed.data.allowLastMinute,
-          requiresApprovalIfLastMinute: parsed.data.requiresApprovalIfLastMinute,
+          bookingCutoffAt: cutoffDate,
+          allowLastMinute: parsed.data.allowLastMinute ?? true,
+          requiresApprovalIfLastMinute: parsed.data.requiresApprovalIfLastMinute ?? true,
           status: parsed.data.status,
           notes: parsed.data.notes ? parsed.data.notes.trim() || null : null,
         },

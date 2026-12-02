@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useState, useMemo, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/auth-context";
@@ -108,6 +108,11 @@ export function TripBookingWidget({
     }
     return unitPrice * participantCount;
   }, [activeTier, unitPrice, participantCount]);
+
+  // SEC-06: Idempotency Key - persistent across retries, renewed only after successful checkout
+  const idempotencyKeyRef = useRef<string>(
+    `chk_${Date.now()}_${Math.random().toString(36).substring(2, 10)}`
+  );
 
   // Snapshot mounted timestamp for pure render calculation
   const [mountTime] = useState(() => Date.now());
@@ -225,6 +230,7 @@ export function TripBookingWidget({
       setSubmitting(true);
       setSubmitError(null);
 
+      const idempotencyKey = idempotencyKeyRef.current;
       const payload = {
         tripId,
         scheduleId: activeSchedule.id,
@@ -239,11 +245,15 @@ export function TripBookingWidget({
         customerPhone: customerPhone.trim(),
         specialRequests: specialRequests.trim() || undefined,
         isDeposit,
+        idempotencyKey,
       };
 
       const res = await fetch("/api/trips/bookings", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "Idempotency-Key": idempotencyKey,
+        },
         credentials: "include",
         body: JSON.stringify(payload),
       });
@@ -256,6 +266,9 @@ export function TripBookingWidget({
         }
         throw new Error(json?.error || "Gagal membuat pemesanan paket wisata");
       }
+
+      // Renew idempotency key for any future new checkout
+      idempotencyKeyRef.current = `chk_${Date.now()}_${Math.random().toString(36).substring(2, 10)}`;
 
       const bookingData = json.data?.booking || json.booking || json;
       setSuccessBooking({
@@ -323,8 +336,10 @@ export function TripBookingWidget({
               {schedules.map((s) => {
                 const isSelected = s.id === selectedScheduleId;
                 const isFull = s.availableSeats <= 0;
-                const isPast = s.isPastCutoff && !s.allowLastMinute;
-                const disabled = isFull || isPast;
+                const depTime = new Date(s.departureDate).getTime();
+                const isDeparted = Date.now() >= depTime;
+                const isPast = s.isPastCutoff;
+                const disabled = isFull || isDeparted;
 
                 return (
                   <button
@@ -365,13 +380,17 @@ export function TripBookingWidget({
                     </div>
 
                     <div className="shrink-0 text-right">
-                      {isFull ? (
+                      {isDeparted ? (
+                        <span className="inline-block text-[10px] font-semibold px-2 py-0.5 rounded-md bg-slate-100 text-slate-500">
+                          Selesai
+                        </span>
+                      ) : isFull ? (
                         <span className="inline-block text-[10px] font-bold px-2 py-0.5 rounded-md bg-rose-50 text-rose-600 border border-rose-200">
                           Penuh
                         </span>
                       ) : isPast ? (
-                        <span className="inline-block text-[10px] font-semibold px-2 py-0.5 rounded-md bg-slate-100 text-slate-500">
-                          Lewat Batas
+                        <span className="inline-block text-[10px] font-bold px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-300">
+                          Last-Minute (Persetujuan Admin)
                         </span>
                       ) : (
                         <span className="inline-block text-[10px] font-bold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 border border-emerald-200">
@@ -388,6 +407,19 @@ export function TripBookingWidget({
               <p className="font-semibold text-slate-800 mb-0.5">Jadwal Fleksibel / Sesuai Permintaan</p>
               <p className="text-[11px] text-slate-500">
                 Pemesanan paket ini melayani jadwal custom. Tanggal keberangkatan dapat disesuaikan langsung dengan admin.
+              </p>
+            </div>
+          )}
+
+          {/* Alert Jadwal Last-Minute (Mulai H-2) */}
+          {activeSchedule?.isPastCutoff && !isScheduleSoldOut && (
+            <div className="mt-2.5 p-3 bg-amber-50/90 rounded-xl border border-amber-200 text-xs text-amber-900 space-y-1">
+              <div className="flex items-center gap-1.5 font-bold">
+                <span className="text-amber-600">⚠️</span>
+                <span>Jadwal Last-Minute (Mulai H-2)</span>
+              </div>
+              <p className="text-[11px] leading-relaxed text-amber-800">
+                Pemesanan jadwal ini berada dalam 48 jam sebelum keberangkatan. Kuota kursi Anda akan langsung ditahan sementara, namun pembayaran baru dapat dilakukan setelah pesanan ditinjau &amp; disetujui oleh admin.
               </p>
             </div>
           )}
@@ -605,10 +637,15 @@ export function TripBookingWidget({
                 </div>
 
                 {successBooking.approvalStatus === "PENDING" ? (
-                  <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-1">
-                    <p className="font-bold">Pemberitahuan Jadwal Mepet Keberangkatan:</p>
-                    <p>
-                      Karena pesanan dibuat mendekati batas cutoff keberangkatan, pesanan Anda sedang ditinjau oleh admin reservasi. Anda akan menerima notifikasi segera setelah persetujuan diberikan.
+                  <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-1.5">
+                    <p className="font-bold text-amber-950 flex items-center gap-1.5">
+                      <span>⏳</span> Menunggu Persetujuan Admin (Jadwal Last-Minute H-2)
+                    </p>
+                    <p className="leading-relaxed">
+                      Pesanan Anda dibuat dalam periode 48 jam sebelum keberangkatan (H-2). Kuota kursi Anda sudah berhasil diamankan (ditahan sementara), namun pembayaran baru dapat dilakukan setelah admin menyetujui pesanan Anda.
+                    </p>
+                    <p className="text-[11px] text-amber-700 font-medium">
+                      Status pesanan dapat dipantau langsung melalui halaman Akun Pesanan Anda.
                     </p>
                   </div>
                 ) : (

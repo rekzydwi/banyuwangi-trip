@@ -14,10 +14,35 @@ export interface SessionUser {
   isSuspended: boolean;
 }
 
-export async function getCurrentUser(): Promise<SessionUser | null> {
+/**
+ * Mengekstrak token JWT dari header Authorization (Bearer) atau cookie autentikasi.
+ */
+export function extractAuthToken(request?: {
+  headers?: { get(name: string): string | null };
+  cookies?: { get(name: string): { value: string } | undefined };
+}): string | undefined {
+  if (!request) return undefined;
+  const authHeader = request.headers?.get("authorization");
+  if (authHeader) {
+    const match = authHeader.match(/^Bearer\s+(.+)$/i);
+    if (match?.[1]) {
+      return match[1].trim();
+    }
+  }
+  return request.cookies?.get(AUTH_COOKIE_NAME)?.value;
+}
+
+export async function getCurrentUser(tokenOverride?: string): Promise<SessionUser | null> {
   try {
-    const cookieStore = await cookies();
-    const token = cookieStore.get(AUTH_COOKIE_NAME)?.value;
+    let token = tokenOverride;
+    if (!token) {
+      try {
+        const cookieStore = await cookies();
+        token = cookieStore.get(AUTH_COOKIE_NAME)?.value;
+      } catch {
+        token = undefined;
+      }
+    }
     if (!token) return null;
 
     const decoded = await verifyJwt(token);
@@ -52,24 +77,24 @@ export async function getCurrentUser(): Promise<SessionUser | null> {
   }
 }
 
-export async function requireUser(): Promise<SessionUser> {
-  const user = await getCurrentUser();
+export async function requireUser(tokenOverride?: string): Promise<SessionUser> {
+  const user = await getCurrentUser(tokenOverride);
   if (!user) {
     throw new Error("UNAUTHORIZED");
   }
   return user;
 }
 
-export async function requireBuyer(): Promise<SessionUser> {
-  const user = await requireUser();
+export async function requireBuyer(tokenOverride?: string): Promise<SessionUser> {
+  const user = await requireUser(tokenOverride);
   if (user.role !== "BUYER" && user.role !== "ADMIN") {
     throw new Error("FORBIDDEN_BUYER");
   }
   return user;
 }
 
-export async function requireAdmin(): Promise<SessionUser> {
-  const user = await requireUser();
+export async function requireAdmin(tokenOverride?: string): Promise<SessionUser> {
+  const user = await requireUser(tokenOverride);
   if (user.role !== "ADMIN") {
     throw new Error("FORBIDDEN_ADMIN");
   }

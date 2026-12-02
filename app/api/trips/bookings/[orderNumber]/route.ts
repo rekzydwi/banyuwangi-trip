@@ -1,7 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { requireUser, formatAuthError } from "@/lib/auth";
+import { requireUser, formatAuthError, extractAuthToken } from "@/lib/auth";
 import { reconcileTripPayment } from "@/lib/trip-service";
+import {
+  BUYER_SAFE_REFUND_SELECT,
+  sanitizeBuyerRefund,
+} from "@/lib/refund-api-helpers";
 
 const bookingInclude = {
   trip: {
@@ -49,25 +53,16 @@ const bookingInclude = {
   },
   refunds: {
     orderBy: { createdAt: "desc" as const },
-    select: {
-      id: true,
-      requestedAmount: true,
-      approvedAmount: true,
-      processedAmount: true,
-      status: true,
-      reason: true,
-      requestedAt: true,
-      processedAt: true,
-    },
+    select: BUYER_SAFE_REFUND_SELECT,
   },
 };
 
 export async function GET(
-  _request: NextRequest,
+  request: NextRequest,
   { params }: { params: Promise<{ orderNumber: string }> }
 ) {
   try {
-    const user = await requireUser();
+    const user = await requireUser(extractAuthToken(request));
     const { orderNumber } = await params;
 
     if (!orderNumber) {
@@ -126,8 +121,13 @@ export async function GET(
       }
     }
 
+    const safeBooking = {
+      ...finalBooking,
+      refunds: finalBooking.refunds.map(sanitizeBuyerRefund),
+    };
+
     return NextResponse.json({
-      data: finalBooking,
+      data: safeBooking,
       reconciliation: reconciliationResult
         ? {
             reconciled: reconciliationResult.reconciled,
@@ -138,10 +138,26 @@ export async function GET(
         : undefined,
     });
   } catch (error) {
+    if (
+      error &&
+      typeof error === "object" &&
+      "digest" in error &&
+      typeof (error as { digest?: unknown }).digest === "string" &&
+      (error as { digest: string }).digest.startsWith("NEXT_")
+    ) {
+      throw error;
+    }
     const authErr = formatAuthError(error);
+    if (authErr.status !== 500) {
+      return NextResponse.json(
+        { error: authErr.message },
+        { status: authErr.status }
+      );
+    }
+    console.error("[GET /api/trips/bookings/[orderNumber] error]:", error);
     return NextResponse.json(
-      { error: authErr.message },
-      { status: authErr.status }
+      { error: "Gagal mengambil detail pemesanan" },
+      { status: 500 }
     );
   }
 }

@@ -1,9 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { requireBuyer, formatAuthError } from "@/lib/auth";
+import { requireBuyer, formatAuthError, extractAuthToken } from "@/lib/auth";
 import { TripBookingCreateSchema } from "@/lib/trip-validators";
-import { createTripBooking } from "@/lib/trip-service";
+import { createTripBooking, recoverCheckoutPayment } from "@/lib/trip-service";
 import { createMidtransCharge, parseChargeResponse } from "@/lib/midtrans";
+import {
+  BUYER_SAFE_REFUND_SELECT,
+  sanitizeBuyerRefund,
+} from "@/lib/refund-api-helpers";
 import { Prisma } from "@prisma/client";
 
 export async function POST(request: NextRequest) {
@@ -25,17 +29,61 @@ export async function POST(request: NextRequest) {
 
     const isDeposit = Boolean(rawBody.isDeposit);
     const paymentMethod = rawBody.paymentMethod as string | undefined;
+    const idempotencyKey =
+      request.headers.get("idempotency-key") ||
+      request.headers.get("x-idempotency-key") ||
+      parsed.data.idempotencyKey;
 
-    // 1. Create booking atomically
+    // 1. Create booking atomically (with SEC-06 idempotency protection)
     const booking = await createTripBooking(
       user.id,
       parsed.data,
-      { isDeposit }
+      { isDeposit, idempotencyKey: idempotencyKey || undefined }
     );
 
-    // 2. If payment method provided and approval is not pending, generate payment immediately
+    // 2. If payment method provided and approval is not pending, handle payment
     let paymentData = null;
-    if (paymentMethod && booking.approvalStatus !== "PENDING") {
+    const existingPayments = (booking as any).payments || [];
+    const activePayment = existingPayments.find(
+      (p: any) => p.status === "PENDING"
+    );
+
+    if (activePayment) {
+      const recovery = await recoverCheckoutPayment({
+        booking,
+        activePayment,
+        customer: {
+          name: booking.customerName,
+          email: booking.customerEmail,
+          phone: booking.customerPhone,
+        },
+      });
+
+      if (!recovery.success) {
+        return NextResponse.json(
+          {
+            error: recovery.errorMessage || "Status pembayaran tidak dapat diverifikasi.",
+            data: {
+              booking,
+              payment: null,
+            },
+          },
+          { status: recovery.httpStatus || 400 }
+        );
+      }
+
+      if (recovery.status === "RECOVERED_SUCCESS") {
+        return NextResponse.json({
+          message: "Pembayaran telah terkonfirmasi sukses di gateway.",
+          data: {
+            booking: recovery.bookingRecord || booking,
+            payment: recovery.paymentRecord,
+          },
+        });
+      }
+
+      paymentData = recovery.paymentData;
+    } else if (paymentMethod && booking.approvalStatus !== "PENDING") {
       const chargeAmount = isDeposit
         ? Number(booking.depositAmount)
         : Number(booking.totalAmount);
@@ -77,7 +125,7 @@ export async function POST(request: NextRequest) {
           ],
         });
 
-        const normalized = parseChargeResponse(chargeRes, paymentMethod);
+        const normalized = await parseChargeResponse(chargeRes, paymentMethod);
 
         // Update payment with gateway details
         await prisma.tripPayment.update({
@@ -118,6 +166,15 @@ export async function POST(request: NextRequest) {
       { status: 201 }
     );
   } catch (error) {
+    if (
+      error &&
+      typeof error === "object" &&
+      "digest" in error &&
+      typeof (error as { digest?: unknown }).digest === "string" &&
+      (error as { digest: string }).digest.startsWith("NEXT_")
+    ) {
+      throw error;
+    }
     const authErr = formatAuthError(error);
     if (authErr.status !== 500) {
       return NextResponse.json(
@@ -139,14 +196,34 @@ export async function POST(request: NextRequest) {
   }
 }
 
+const ALLOWED_BOOKING_STATUSES = [
+  "PENDING_PAYMENT",
+  "CONFIRMED",
+  "COMPLETED",
+  "CANCELLED",
+  "EXPIRED",
+] as const;
+
 export async function GET(request: NextRequest) {
   try {
-    const user = await requireBuyer();
+    const user = await requireBuyer(extractAuthToken(request));
     const { searchParams } = new URL(request.url);
 
-    const page = Math.max(1, parseInt(searchParams.get("page") || "1", 10));
-    const perPage = Math.min(50, Math.max(1, parseInt(searchParams.get("perPage") || "10", 10)));
-    const status = searchParams.get("status");
+    const pageParam = searchParams.get("page");
+    const perPageParam = searchParams.get("perPage");
+    const page = Math.max(1, parseInt(pageParam || "1", 10) || 1);
+    const perPage = Math.min(50, Math.max(1, parseInt(perPageParam || "10", 10) || 10));
+    const status = searchParams.get("status")?.trim();
+
+    if (
+      status &&
+      !(ALLOWED_BOOKING_STATUSES as readonly string[]).includes(status)
+    ) {
+      return NextResponse.json(
+        { error: "Filter status pemesanan tidak valid." },
+        { status: 400 }
+      );
+    }
 
     const where: Prisma.TripBookingWhereInput = {
       buyerId: user.id,
@@ -194,12 +271,21 @@ export async function GET(request: NextRequest) {
               createdAt: true,
             },
           },
+          refunds: {
+            orderBy: { createdAt: "desc" },
+            select: BUYER_SAFE_REFUND_SELECT,
+          },
         },
       }),
     ]);
 
+    const safeBookings = bookings.map((booking) => ({
+      ...booking,
+      refunds: booking.refunds.map(sanitizeBuyerRefund),
+    }));
+
     return NextResponse.json({
-      data: bookings,
+      data: safeBookings,
       pagination: {
         page,
         perPage,
@@ -208,10 +294,26 @@ export async function GET(request: NextRequest) {
       },
     });
   } catch (error) {
+    if (
+      error &&
+      typeof error === "object" &&
+      "digest" in error &&
+      typeof (error as { digest?: unknown }).digest === "string" &&
+      (error as { digest: string }).digest.startsWith("NEXT_")
+    ) {
+      throw error;
+    }
     const authErr = formatAuthError(error);
+    if (authErr.status !== 500) {
+      return NextResponse.json(
+        { error: authErr.message },
+        { status: authErr.status }
+      );
+    }
+    console.error("[GET /api/trips/bookings error]:", error);
     return NextResponse.json(
-      { error: authErr.message },
-      { status: authErr.status }
+      { error: "Gagal mengambil daftar pemesanan" },
+      { status: 500 }
     );
   }
 }

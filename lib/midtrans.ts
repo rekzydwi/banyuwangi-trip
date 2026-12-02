@@ -1,4 +1,5 @@
 import crypto from "crypto";
+import QRCode from "qrcode";
 import type {
   MidtransCustomer,
   MidtransItemDetail,
@@ -64,6 +65,33 @@ export interface NormalizedPaymentDetails {
   qrString?: string | null;
   deepLinkUrl?: string | null;
   expiryTime?: string | null;
+}
+
+/**
+ * Validasi apakah sebuah string merupakan format QRIS standar nasional (EMVCo).
+ * Sesuai spesifikasi Bank Indonesia (ASPI / EMVCo):
+ * - Diawali Tag 00 (Payload Format Indicator) bernilai "01": "000201"
+ * - Panjang minimum payload QRIS adalah 30 karakter.
+ */
+export function isValidQrisString(qrString?: string | null): boolean {
+  if (!qrString || typeof qrString !== "string") return false;
+  const trimmed = qrString.trim();
+  return trimmed.length >= 30 && trimmed.startsWith("000201");
+}
+
+/**
+ * Generate QR code Data URL (PNG base64) secara lokal menggunakan library 'qrcode'.
+ * Menjamin 100% offline, zero third-party request, tidak ada data transaksi yang bocor.
+ */
+export async function generateLocalQrDataUrl(qrString: string): Promise<string> {
+  if (!isValidQrisString(qrString)) {
+    throw new Error("QR string tidak valid atau tidak sesuai standar EMVCo QRIS");
+  }
+  return QRCode.toDataURL(qrString.trim(), {
+    margin: 1,
+    width: 350,
+    errorCorrectionLevel: "M",
+  });
 }
 
 export class MidtransChargeError extends Error {
@@ -261,6 +289,7 @@ export async function createMidtransCharge({
 
       if (normalizedMethod === "qris" || normalizedMethod === "gopay") {
         const mockQrString = `00020101021226540014ID.LINKAJA.WWW011893600911002230683602150000000000000000303UMI51440014ID.CO.QRIS.WWW0215ID102002100000303UMI5204581253033605802ID5919TRIP BANYUWANGI6009BANYUWANGI61056841162070703A016304`;
+        const localMockDataUrl = await generateLocalQrDataUrl(mockQrString);
         return {
           status_code: "201",
           status_message: "Sandbox QRIS charge created (fallback)",
@@ -274,9 +303,7 @@ export async function createMidtransCharge({
             {
               name: "generate-qr-code",
               method: "GET",
-              url: `https://api.qrserver.com/v1/create-qr-code/?size=350x350&margin=10&data=${encodeURIComponent(
-                mockQrString
-              )}`,
+              url: localMockDataUrl,
             },
           ],
           qr_string: mockQrString,
@@ -328,10 +355,10 @@ export async function createMidtransCharge({
 /**
  * Normalisasi respon charge Midtrans agar mudah dikonsumsi frontend
  */
-export function parseChargeResponse(
+export async function parseChargeResponse(
   charge: MidtransChargeResponse,
   fallbackMethod = "qris"
-): NormalizedPaymentDetails {
+): Promise<NormalizedPaymentDetails> {
   const va = charge.va_numbers?.[0];
   const qrAction =
     charge.actions?.find((a) => a.name === "generate-qr-code") ||
@@ -340,15 +367,31 @@ export function parseChargeResponse(
 
   const grossAmount = charge.gross_amount ? parseFloat(charge.gross_amount) : 0;
 
-  let resolvedQrUrl = qrAction?.url || null;
-  if (!resolvedQrUrl && charge.qr_string) {
-    resolvedQrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=350x350&margin=10&data=${encodeURIComponent(
-      charge.qr_string
-    )}`;
-  } else if (!resolvedQrUrl && (fallbackMethod === "qris" || fallbackMethod === "gopay")) {
-    resolvedQrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=350x350&margin=10&data=${encodeURIComponent(
-      `QRIS-TRIP-${charge.order_id || Date.now()}-${grossAmount}`
-    )}`;
+  let resolvedQrUrl: string | null = null;
+  const rawQrString = charge.qr_string || null;
+
+  if (isValidQrisString(rawQrString)) {
+    // Generate QR lokal in-memory dari qr_string asli Midtrans secara 100% aman offline
+    try {
+      resolvedQrUrl = await generateLocalQrDataUrl(rawQrString!);
+    } catch (qrErr) {
+      console.error("[parseChargeResponse] Gagal generate local QR data URL:", qrErr);
+      resolvedQrUrl = null;
+    }
+  } else if (
+    qrAction?.url &&
+    (qrAction.url.startsWith("https://api.midtrans.com") ||
+      qrAction.url.startsWith("https://api.sandbox.midtrans.com") ||
+      qrAction.url.startsWith("data:image/"))
+  ) {
+    // URL resmi langsung dari Midtrans gateway atau local data URL
+    resolvedQrUrl = qrAction.url;
+  } else {
+    // KEAMANAN & INTEGRITAS:
+    // 1. DILARANG menggunakan qr generator eksternal (api.qrserver.com)
+    // 2. DILARANG membuat string palsu/dummy
+    // Biarkan resolvedQrUrl = null agar frontend menampilkan instruksi belum siap & tombol pemulihan.
+    resolvedQrUrl = null;
   }
 
   let resolvedVaNumber = va?.va_number || charge.permata_va_number || null;
@@ -371,7 +414,7 @@ export function parseChargeResponse(
     billerCode: charge.biller_code || null,
     billKey: charge.bill_key || null,
     qrUrl: resolvedQrUrl,
-    qrString: charge.qr_string || null,
+    qrString: isValidQrisString(rawQrString) ? rawQrString : null,
     deepLinkUrl: deepLinkAction?.url || null,
     expiryTime: charge.expiry_time || null,
   };
@@ -528,13 +571,19 @@ export interface MidtransCancelResult {
   rawResponse?: Record<string, unknown>;
 }
 
+export interface CancelMidtransOptions {
+  expectedAmount?: number;
+  expectedCurrency?: string;
+}
+
 /**
  * Batalkan transaksi langsung ke Midtrans API (Cancel endpoint).
  * Menangani respon HTTP 200, HTTP 412 (sudah cancel, sudah bayar, sudah expire),
  * HTTP 404 (tidak ditemukan), dan network error secara fail-safe.
  */
 export async function cancelMidtransTransaction(
-  orderId: string
+  orderId: string,
+  options?: CancelMidtransOptions
 ): Promise<MidtransCancelResult> {
   const auth = basicAuth();
   let res: Response;
@@ -622,16 +671,90 @@ export async function cancelMidtransTransaction(
 
   // 2. Analisis HTTP 412 (Precondition Failed)
   if (res.status === 412 || statusCode === "412") {
-    // Sesuai audit Tahap 2.3.5: Jangan menyimpulkan status transaksi hanya berdasarkan teks pesan error.
+    // Sesuai audit Tahap 2.3.5 & Tahap 2.2: Jangan menyimpulkan status transaksi hanya berdasarkan teks pesan error.
     // Lakukan pemeriksaan ground truth ke Status API Midtrans!
     try {
       const statusRes = await checkMidtransStatus(orderId, { retries: 0 });
       if (statusRes.isFound && statusRes.data) {
+        // 1. Validasi order_id respons gateway wajib sama persis dengan midtransOrderId lokal
+        if (
+          !statusRes.data.order_id ||
+          String(statusRes.data.order_id).trim() !== String(orderId).trim()
+        ) {
+          console.error(
+            `[cancelMidtransTransaction] Order ID mismatch pada cancel 412: gateway='${statusRes.data.order_id}', lokal='${orderId}'`
+          );
+          throw new Error(
+            `Respons Status API pada cancel 412 tidak valid: order_id gateway ('${statusRes.data.order_id || "kosong"}') tidak cocok dengan lokal ('${orderId}')`
+          );
+        }
+
+        // 2. Validasi gross_amount respons gateway wajib sama dengan nominal lokal (integer cents)
+        if (options?.expectedAmount !== undefined && options.expectedAmount !== null) {
+          const rawGross = (statusRes.data as any).gross_amount;
+          const receivedAmount = Number(rawGross);
+          const expectedAmount = Number(options.expectedAmount);
+
+          if (
+            !Number.isFinite(receivedAmount) ||
+            isNaN(receivedAmount) ||
+            !Number.isFinite(expectedAmount) ||
+            isNaN(expectedAmount)
+          ) {
+            console.error(
+              `[cancelMidtransTransaction] Gross amount tidak numerik pada cancel 412: received=${receivedAmount}, expected=${expectedAmount}`
+            );
+            throw new Error(
+              `Gross amount Status API pada cancel 412 tidak valid: received=${receivedAmount}, expected=${expectedAmount}`
+            );
+          }
+
+          const centsReceived = Math.round(receivedAmount * 100);
+          const centsExpected = Math.round(expectedAmount * 100);
+          const amountDiff = Math.abs(receivedAmount - expectedAmount);
+
+          if (centsReceived !== centsExpected || amountDiff >= 0.001) {
+            console.error(
+              `[cancelMidtransTransaction] Gross amount mismatch pada cancel 412: gateway=${receivedAmount}, lokal=${expectedAmount}`
+            );
+            throw new Error(
+              `Validasi gross_amount gagal pada cancel 412: nominal gateway (${receivedAmount}) tidak cocok dengan nominal lokal (${expectedAmount})`
+            );
+          }
+        }
+
+        // 3. Validasi currency jika disediakan
+        const rawCurrency = (statusRes.data as any).currency;
+        if (rawCurrency) {
+          const currencyStr = String(rawCurrency).trim().toUpperCase();
+          const expectedCur = (options?.expectedCurrency || "IDR").toUpperCase();
+          if (currencyStr !== expectedCur) {
+            throw new Error(
+              `Validasi currency gagal pada cancel 412: currency gateway (${currencyStr}) tidak cocok dengan lokal (${expectedCur})`
+            );
+          }
+        }
+
         const actualStatus = (
           statusRes.transactionStatus ||
           statusRes.data.transaction_status ||
           ""
         ).toLowerCase();
+
+        // 4. Validasi status transaksi merupakan status yang valid dan dikenali
+        const recognizedStatuses = [
+          "settlement",
+          "capture",
+          "cancel",
+          "expire",
+          "deny",
+          "pending",
+        ];
+        if (!recognizedStatuses.includes(actualStatus)) {
+          throw new Error(
+            `Cancel 412 diterima tetapi transaction_status dari Status API tidak dikenal: '${actualStatus}'`
+          );
+        }
 
         // Kasus A: settlement atau capture (transaksi sudah berhasil dibayar)
         // SANGAT PENTING: Jangan tandai CANCELLED/FAILED dan jangan buat transaksi baru!
@@ -676,7 +799,21 @@ export async function cancelMidtransTransaction(
           };
         }
 
-        // Kasus D: pending (transaksi masih aktif di gateway, pembatalan tidak berhasil)
+        // Kasus D: deny (transaksi ditolak oleh sistem fraud / payment provider)
+        if (actualStatus === "deny") {
+          return {
+            success: true,
+            statusCode: "412",
+            statusMessage: statusMessage || "Transaksi ditolak (deny) di gateway",
+            gatewayStatus: "deny",
+            isAlreadyCancelled: true,
+            isAlreadyPaid: false,
+            isAlreadyExpired: false,
+            rawResponse: body,
+          };
+        }
+
+        // Kasus E: pending (transaksi masih aktif di gateway, pembatalan tidak berhasil)
         // Transaksi belum terbukti dibatalkan!
         if (actualStatus === "pending") {
           return {
@@ -714,7 +851,7 @@ export async function cancelMidtransTransaction(
       // Jika pemeriksaan Status API gagal/timeout saat menangani 412:
       // Fail-safe: lempar error agar penangan rekonsiliasi mempertahankan status UNCERTAIN
       throw new Error(
-        `Cancel 412 diterima tetapi Status API gagal diakses: ${
+        `Cancel 412 diterima tetapi Status API gagal diakses atau tidak valid: ${
           statusErr instanceof Error ? statusErr.message : String(statusErr)
         }. Status transaksi tetap UNCERTAIN.`
       );

@@ -1,10 +1,11 @@
 import { z } from "zod";
+import { isValidRefundProofCloudinaryUrl } from "./cloudinary";
 
 // =============================================================================
 // Shared helpers
 // =============================================================================
 
-const cuidSchema = z.string().cuid({ message: "ID tidak valid" });
+export const cuidSchema = z.string().cuid({ message: "ID tidak valid" });
 
 const positiveDecimal = z.coerce
   .number()
@@ -224,8 +225,11 @@ export const TripScheduleCreateSchema = z.object({
     z.coerce.date().nullable().optional()
   ),
   maxQuota: positiveInt,
-  bookingCutoffAt: z.coerce.date({ message: "Batas akhir reservasi wajib diisi" }),
-  allowLastMinute: z.boolean().default(false),
+  bookingCutoffAt: z.preprocess(
+    (val) => (val === "" || val === null || val === undefined ? undefined : val),
+    z.coerce.date().optional()
+  ),
+  allowLastMinute: z.boolean().default(true),
   requiresApprovalIfLastMinute: z.boolean().default(true),
   status: z.enum(["OPEN", "CLOSED", "CANCELLED"]).default("OPEN"),
   notes: z.string().nullable().optional().or(z.literal("")),
@@ -248,7 +252,7 @@ export const TripScheduleUpdateSchema = z.object({
   ),
   maxQuota: positiveInt.optional(),
   bookingCutoffAt: z.preprocess(
-    (val) => (val === "" ? null : val),
+    (val) => (val === "" || val === null || val === undefined ? undefined : val),
     z.coerce.date().optional()
   ),
   allowLastMinute: z.boolean().optional(),
@@ -307,6 +311,11 @@ export const TripBookingCreateSchema = z.object({
     .optional()
     .or(z.literal("")),
   isDeposit: z.boolean().default(false),
+  idempotencyKey: z
+    .string()
+    .min(8, "Idempotency key minimal 8 karakter")
+    .max(128, "Idempotency key maksimal 128 karakter")
+    .optional(),
 });
 
 // =============================================================================
@@ -347,3 +356,141 @@ export type TripScheduleUpdateInput = z.infer<typeof TripScheduleUpdateSchema>;
 export type TripBookingCreateInput = z.infer<typeof TripBookingCreateSchema>;
 export type TripBookingCancelInput = z.infer<typeof TripBookingCancelSchema>;
 export type TripBookingApprovalInput = z.infer<typeof TripBookingApprovalSchema>;
+
+// =============================================================================
+// Refund Lifecycle — Admin & Buyer Schemas
+// =============================================================================
+
+const optionalPositiveAmountSchema = (label: string) =>
+  z
+    .union([
+      z.number({ message: `${label} harus berupa angka` }),
+      z.string().trim().min(1, `${label} tidak boleh kosong`),
+    ])
+    .transform((val, ctx) => {
+      const num = typeof val === "number" ? val : Number(val);
+      if (!Number.isFinite(num)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: `${label} harus berupa angka yang valid`,
+        });
+        return z.NEVER;
+      }
+      if (num <= 0) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: `${label} harus lebih dari Rp 0`,
+        });
+        return z.NEVER;
+      }
+      return num;
+    })
+    .optional();
+
+export const AdminRefundsQuerySchema = z.object({
+  status: z
+    .enum(["ALL", "REQUESTED", "APPROVED", "PROCESSED", "REJECTED"], {
+      message:
+        "Filter status tidak valid. Gunakan ALL, REQUESTED, APPROVED, PROCESSED, atau REJECTED.",
+    })
+    .default("ALL"),
+  search: z
+    .string()
+    .trim()
+    .max(100, "Kata kunci pencarian maksimal 100 karakter")
+    .optional(),
+  page: z.coerce
+    .number({ message: "Halaman harus berupa angka" })
+    .int("Halaman harus bilangan bulat")
+    .min(1, "Halaman minimal 1")
+    .default(1),
+  perPage: z.coerce
+    .number({ message: "Jumlah per halaman harus berupa angka" })
+    .int("Jumlah per halaman harus bilangan bulat")
+    .min(1, "Minimal 1 item per halaman")
+    .max(100, "Maksimal 100 item per halaman")
+    .default(20),
+});
+
+export const TripRefundApproveSchema = z.object({
+  refundId: cuidSchema.optional(),
+  approvedAmount: optionalPositiveAmountSchema("Nominal yang disetujui"),
+  adminNotes: z
+    .string()
+    .trim()
+    .max(1000, "Catatan admin maksimal 1000 karakter")
+    .optional()
+    .or(z.literal("")),
+});
+
+export const TripRefundRejectSchema = z.object({
+  refundId: cuidSchema.optional(),
+  rejectionReason: z
+    .string({ message: "Alasan penolakan wajib diisi" })
+    .trim()
+    .min(5, "Alasan penolakan minimal 5 karakter")
+    .max(1000, "Alasan penolakan maksimal 1000 karakter"),
+  adminNotes: z
+    .string()
+    .trim()
+    .max(1000, "Catatan admin maksimal 1000 karakter")
+    .optional()
+    .or(z.literal("")),
+});
+
+export const TripRefundProcessSchema = z.object({
+  refundId: cuidSchema.optional(),
+  processedAmount: optionalPositiveAmountSchema("Nominal yang diproses"),
+  transferProofUrl: z
+    .string({ message: "URL bukti transfer wajib diisi" })
+    .trim()
+    .url("URL bukti transfer tidak valid")
+    .superRefine((val, ctx) => {
+      const check = isValidRefundProofCloudinaryUrl(val);
+      if (!check.valid) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: check.error || "URL bukti transfer tidak valid.",
+        });
+      }
+    }),
+  confirmTransfer: z
+    .boolean()
+    .refine((val) => val === true, {
+      message: "Admin harus mengonfirmasi bahwa transfer manual telah dilakukan.",
+    })
+    .optional(),
+  adminNotes: z
+    .string()
+    .trim()
+    .max(1000, "Catatan admin maksimal 1000 karakter")
+    .optional()
+    .or(z.literal("")),
+});
+
+export const TripRefundBankAccountSchema = z.object({
+  refundId: cuidSchema.optional(),
+  bookingId: cuidSchema.optional(),
+  bankName: z
+    .string({ message: "Nama bank wajib diisi" })
+    .trim()
+    .min(2, "Nama bank minimal 2 karakter")
+    .max(50, "Nama bank maksimal 50 karakter"),
+  accountNumber: z
+    .string({ message: "Nomor rekening wajib diisi" })
+    .trim()
+    .min(5, "Nomor rekening minimal 5 digit")
+    .max(30, "Nomor rekening maksimal 30 karakter")
+    .regex(/^[0-9\-]+$/, "Nomor rekening hanya boleh berisi angka dan strip"),
+  accountHolderName: z
+    .string({ message: "Nama pemilik rekening wajib diisi" })
+    .trim()
+    .min(2, "Nama pemilik rekening minimal 2 karakter")
+    .max(100, "Nama pemilik rekening maksimal 100 karakter"),
+});
+
+export type AdminRefundsQueryInput = z.infer<typeof AdminRefundsQuerySchema>;
+export type TripRefundApproveInput = z.infer<typeof TripRefundApproveSchema>;
+export type TripRefundRejectInput = z.infer<typeof TripRefundRejectSchema>;
+export type TripRefundProcessInput = z.infer<typeof TripRefundProcessSchema>;
+export type TripRefundBankAccountInput = z.infer<typeof TripRefundBankAccountSchema>;
