@@ -97,9 +97,9 @@ export function BrandLogo({
           isLight ? "text-white drop-shadow-2xs" : "text-[#1B3A4B]"
         }`}
       >
-        Trip{" "}
+        Banyuwangi{" "}
         <span className="text-[#3B9ECF]">
-          Banyuwangi
+          Trip
         </span>
       </span>
       <span

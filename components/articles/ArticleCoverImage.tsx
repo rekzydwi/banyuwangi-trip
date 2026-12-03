@@ -20,7 +20,7 @@ export function ArticleCoverImage({ src, alt, priority = false }: ArticleCoverIm
     <div className="relative aspect-[16/9] w-full rounded-2xl sm:rounded-3xl overflow-hidden shadow-md mb-8 bg-slate-100 border border-slate-200/60">
       <Image
         src={imgSrc}
-        alt={alt || "Cover artikel Trip Banyuwangi"}
+        alt={alt || "Cover artikel Banyuwangi Trip"}
         fill
         priority={priority}
         sizes="(max-width: 896px) 100vw, 896px"

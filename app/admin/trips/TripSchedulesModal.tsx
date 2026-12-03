@@ -1017,7 +1017,7 @@ export function TripSchedulesModal({
               <div className="p-3.5 bg-teal-50 border border-teal-200 rounded-xl text-xs text-teal-900 flex items-start gap-2.5">
                 <span className="text-base leading-none">ℹ️</span>
                 <div className="space-y-0.5">
-                  <p className="font-bold text-teal-950">Kebijakan Pemesanan H-2 Trip Banyuwangi</p>
+                  <p className="font-bold text-teal-950">Kebijakan Pemesanan H-2 Banyuwangi Trip</p>
                   <p className="text-[11px] text-teal-800 leading-relaxed">
                     Cutoff reservasi reguler diatur <strong>48 jam sebelum keberangkatan (H-2)</strong>. Saat tanggal keberangkatan dipilih, sistem otomatis menghitung cutoff H-2. Mulai H-2, booking tetap dibuka (Last-Minute) namun wajib menunggu persetujuan admin sebelum pembayaran.
                   </p>

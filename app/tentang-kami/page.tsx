@@ -25,7 +25,7 @@ export default function AboutUsPage() {
             — TENTANG KAMI —
           </span>
           <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-[#1B3A4B] mb-4">
-            Mengenal Trip Banyuwangi
+            Mengenal Banyuwangi Trip
           </h1>
           <p className="text-xs sm:text-sm md:text-base text-[#8299A5] max-w-2xl mx-auto leading-relaxed">
             Menghadirkan perjalanan wisata berkesan, aman, dan mendalam di tanah Blambangan bersama putra daerah berpengalaman.
@@ -44,7 +44,7 @@ export default function AboutUsPage() {
               Dedikasi Nyata untuk Pariwisata Berkelanjutan di Banyuwangi
             </h2>
             <p className="text-xs sm:text-sm text-[#274454] leading-relaxed mb-4">
-              Trip Banyuwangi didirikan dengan satu misi sederhana: memperkenalkan pesona magis Banyuwangi secara autentik kepada para penjelajah domestik maupun mancanegara.
+              Banyuwangi Trip didirikan dengan satu misi sederhana: memperkenalkan pesona magis Banyuwangi secara autentik kepada para penjelajah domestik maupun mancanegara.
             </p>
             <p className="text-xs sm:text-sm text-[#274454] leading-relaxed">
               Dari puncak Kawah Ijen dengan kobaran api birunya, padang savana Baluran yang liar, hingga terumbu karang Selat Bali, kami percaya setiap sudut Banyuwangi memiliki cerita unik yang layak dialami dengan kenyamanan dan keamanan standar tinggi.

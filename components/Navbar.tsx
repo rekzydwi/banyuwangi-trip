@@ -423,7 +423,7 @@ export function Navbar() {
                   Masuk
                 </Link>
                 <a
-                  href={`https://wa.me/${process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "6281234567890"}?text=Halo%20Tripture`}
+                  href={`https://wa.me/${process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "6281234567890"}?text=Halo%20Banyuwangi%20Trip`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="px-5 py-2 rounded-full text-xs sm:text-sm font-semibold bg-[#3B9ECF] hover:bg-[#2b84b2] text-white shadow-xs hover:shadow transition active:scale-95 inline-flex items-center gap-1.5"

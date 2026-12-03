@@ -8,9 +8,9 @@ import { AdminLogoutButton } from "../AdminLogoutButton";
 import { AdminRefundsClient } from "./AdminRefundsClient";
 
 export const metadata = {
-  title: "Manajemen Refund | Admin BanyuwangiTrip",
+  title: "Manajemen Refund | Admin Banyuwangi Trip",
   description:
-    "Kelola pengajuan pengembalian dana, persetujuan nominal, penolakan, dan pencairan transfer refund Trip Banyuwangi.",
+    "Kelola pengajuan pengembalian dana, persetujuan nominal, penolakan, dan pencairan transfer refund Banyuwangi Trip.",
 };
 
 export default async function AdminRefundsPage() {

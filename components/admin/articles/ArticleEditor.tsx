@@ -95,7 +95,7 @@ export function ArticleEditor({ initialData, isEditMode = false }: ArticleEditor
   const [tagInput, setTagInput] = useState("");
 
   // Penulis
-  const [authorName, setAuthorName] = useState(initialData?.authorName || "Tim Trip Banyuwangi");
+  const [authorName, setAuthorName] = useState(initialData?.authorName || "Tim Banyuwangi Trip");
   const [authorRole, setAuthorRole] = useState(initialData?.authorRole || "Editorial & Travel Specialist");
   const [authorImage, setAuthorImage] = useState(initialData?.authorImage || "");
 

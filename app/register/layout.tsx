@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: {
-    absolute: "Daftar Akun | Trip Banyuwangi",
+    absolute: "Daftar Akun | Banyuwangi Trip",
   },
   robots: {
     index: false,

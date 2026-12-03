@@ -54,7 +54,7 @@ export function AuthShell({
             {sideDescription}
           </p>
           <p className="pt-4 border-t border-white/15 text-xs text-[#E2EAF0]/80">
-            PT Tripture Experience Indonesia · Pemandu Lokal Berlisensi
+            Banyuwangi Trip · Pemandu Lokal Berlisensi
           </p>
         </div>
       </aside>

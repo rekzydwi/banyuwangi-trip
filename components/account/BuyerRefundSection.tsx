@@ -371,7 +371,7 @@ function BuyerRefundCard({
           <span className="text-[11px] font-bold block">Alasan Penolakan:</span>
           <p className="text-xs leading-relaxed whitespace-pre-wrap">
             {refund.rejectionReason ||
-              "Pengajuan refund ditolak sesuai ketentuan kebijakan Trip Banyuwangi."}
+              "Pengajuan refund ditolak sesuai ketentuan kebijakan Banyuwangi Trip."}
           </p>
           <p className="text-[10px] text-rose-700 pt-1">
             Informasi rekening tujuan tidak dapat diubah karena pengajuan telah ditolak.
@@ -673,7 +673,7 @@ export function BuyerRefundSection({
         "Pesanan ini dibatalkan sebelum ada pembayaran yang terkonfirmasi, sehingga tidak ada pengajuan pengembalian dana.";
     } else if (isDeposit && paid <= dp) {
       emptyRefundMessage =
-        "Sesuai kebijakan pemesanan Trip Banyuwangi, pembayaran uang muka (DP) bersifat non-refundable sehingga tidak terdapat pengajuan refund.";
+        "Sesuai kebijakan pemesanan Banyuwangi Trip, pembayaran uang muka (DP) bersifat non-refundable sehingga tidak terdapat pengajuan refund.";
     }
 
     return (

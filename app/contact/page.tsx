@@ -144,7 +144,7 @@ export default function ContactPage() {
               </div>
               <div className="relative aspect-[16/9] w-full rounded-2xl overflow-hidden bg-slate-100 border border-slate-200">
                 <iframe
-                  title="Peta Lokasi Trip Banyuwangi"
+                  title="Peta Lokasi Banyuwangi Trip"
                   src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d15797.106461971168!2d114.360155!3d-8.219245!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x2dd150c2668b2097%3A0x6b44a30e84b7264a!2sKertosari%2C%20Kec.%20Banyuwangi%2C%20Kabupaten%20Banyuwangi%2C%20Jawa%20Timur!5e0!3m2!1sid!2sid!4v1700000000000!5m2!1sid!2sid"
                   width="100%"
                   height="100%"

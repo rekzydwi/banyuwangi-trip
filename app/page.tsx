@@ -162,13 +162,13 @@ const TESTIMONIALS = [
     name: "Lia",
     year: "2025",
     initial: "L",
-    quote: "Terimakasih Tripture Keren Banget, best trip di banyuwangi selama 3 hari ini.",
+    quote: "Terimakasih Banyuwangi Trip Keren Banget, best trip di banyuwangi selama 3 hari ini.",
   },
   {
     name: "Lita",
     year: "2025",
     initial: "L",
-    quote: "Best Trip! Servicnya Tripture Dokumentasi nya suka banget.",
+    quote: "Best Trip! Servicnya Banyuwangi Trip Dokumentasi nya suka banget.",
   },
 ];
 
@@ -210,12 +210,12 @@ export default async function HomePage() {
             </h1>
 
             <p className="text-sm sm:text-base md:text-lg text-[#E2EAF0] leading-relaxed mb-8 font-normal drop-shadow-xs max-w-xl animate-fade-in-up">
-              Rasakan petualangan terbaik di Banyuwangi bersama Tripture. Jelajahi keindahan alam, budaya, dan kuliner khas Banyuwangi dengan panduan terpercaya.
+              Rasakan petualangan terbaik di Banyuwangi bersama Banyuwangi Trip. Jelajahi keindahan alam, budaya, dan kuliner khas Banyuwangi dengan panduan terpercaya.
             </p>
 
             <div className="flex flex-wrap items-center gap-3.5 sm:gap-4 animate-fade-in-up">
               <a
-                href={`https://wa.me/${process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "6281234567890"}?text=Halo%20Tripture,%20saya%20ingin%20konsultasi%20paket%20wisata`}
+                href={`https://wa.me/${process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "6281234567890"}?text=Halo%20Banyuwangi%20Trip,%20saya%20ingin%20konsultasi%20paket%20wisata`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center justify-center gap-2 px-6 py-2.5 sm:px-7 sm:py-3 rounded-full bg-[#3B9ECF] hover:bg-[#2b84b2] text-white font-bold text-xs sm:text-sm transition-all duration-300 shadow-lg shadow-[#3B9ECF]/25 hover:shadow-xl hover:shadow-[#3B9ECF]/40 hover:-translate-y-0.5 active:translate-y-0"
@@ -254,7 +254,7 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* ─── 3. Section "Kenapa Memilih Trip Banyuwangi?" with Topographic Waves ─── */}
+      {/* ─── 3. Section "Kenapa Memilih Banyuwangi Trip?" with Topographic Waves ─── */}
       <section className="relative py-20 sm:py-28 bg-gradient-to-b from-[#F3F8FA] via-white to-[#F3F8FA] text-[#1B3A4B] border-y border-[#E2EAF0] overflow-hidden">
         {/* Topographic Contour Elevation Overlay (Soft Sky Blue) */}
         <div className="absolute inset-0 opacity-20 pointer-events-none">
@@ -273,10 +273,10 @@ export default async function HomePage() {
             — TENTANG KAMI —
           </span>
           <h2 className="text-2xl sm:text-4xl md:text-5xl font-extrabold tracking-tight text-[#1B3A4B] mb-6">
-            Kenapa Memilih Trip Banyuwangi?
+            Kenapa Memilih Banyuwangi Trip?
           </h2>
           <p className="text-xs sm:text-sm md:text-base text-[#274454] leading-relaxed font-normal max-w-3xl mx-auto mb-10">
-            PT TRIPTURE EXPERIENCE INDONESIA adalah perusahaan yang berjalan di bidang jasa perjalanan wisata dan penyedia dokumentasi perjalanan di dunia pariwisata. Kami hadir dengan percaya diri bahwa kami akan memberikan pelayanan yang berkesan, aman dan menyenangkan bagi seluruh pelanggan. Berdiri sejak 2025, kami telah memiliki banyak pengalaman untuk memberikan pelayanan yang sangat luar biasa dan tak terlupakan.
+            Banyuwangi Trip adalah perusahaan yang berjalan di bidang jasa perjalanan wisata dan penyedia dokumentasi perjalanan di dunia pariwisata. Kami hadir dengan percaya diri bahwa kami akan memberikan pelayanan yang berkesan, aman dan menyenangkan bagi seluruh pelanggan. Berdiri sejak 2025, kami telah memiliki banyak pengalaman untuk memberikan pelayanan yang sangat luar biasa dan tak terlupakan.
           </p>
 
           {/* Trust Highlights Badges */}
@@ -499,7 +499,7 @@ export default async function HomePage() {
                 Silakan hubungi tim kami untuk konsultasi rencana liburan Anda.
               </p>
               <a
-                href={`https://wa.me/${process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "6281234567890"}?text=Halo%20Admin%20Tripture,%20apakah%20ada%20paket%20wisata%20tersedia?`}
+                href={`https://wa.me/${process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "6281234567890"}?text=Halo%20Admin%20Banyuwangi%20Trip,%20apakah%20ada%20paket%20wisata%20tersedia?`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#3B9ECF] hover:bg-[#2b84b2] text-white text-xs font-bold shadow-xs transition"
@@ -526,10 +526,10 @@ export default async function HomePage() {
             </div>
             <div className="lg:col-span-7 space-y-2">
               <h3 className="text-sm sm:text-base font-bold text-[#1B3A4B]">
-                Lihat bagaimana TRIPTURE membuat perbedaan dalam perjalanan mereka..
+                Lihat bagaimana Banyuwangi Trip membuat perbedaan dalam perjalanan mereka..
               </h3>
               <p className="text-xs sm:text-sm text-[#8299A5] leading-relaxed">
-                TRIPTURE hadir untuk menghadirkan pengalaman perjalanan yang tak terlupakan. Dengan layanan profesional, destinasi pilihan, dan panduan berpengalaman, kami memastikan setiap momen perjalanan Anda menjadi kenangan indah.
+                Banyuwangi Trip hadir untuk menghadirkan pengalaman perjalanan yang tak terlupakan. Dengan layanan profesional, destinasi pilihan, dan panduan berpengalaman, kami memastikan setiap momen perjalanan Anda menjadi kenangan indah.
               </p>
             </div>
           </div>
@@ -711,7 +711,7 @@ export default async function HomePage() {
 
           <div className="flex flex-wrap items-center justify-center gap-3.5">
             <a
-              href={`https://wa.me/${process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "6281234567890"}?text=Halo%20Tripture,%20saya%20ingin%20merencanakan%20perjalanan`}
+              href={`https://wa.me/${process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "6281234567890"}?text=Halo%20Banyuwangi%20Trip,%20saya%20ingin%20merencanakan%20perjalanan`}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#3B9ECF] hover:bg-[#2b84b2] text-white font-bold text-xs sm:text-sm shadow-md transition-all hover:scale-102 active:scale-98"

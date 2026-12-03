@@ -69,7 +69,7 @@ export function Footer() {
                 </p>
                 <p>
                   <a
-                    href="mailto:triptureexperience@gmail.com"
+                    href="mailto:banyuwangitrip@gmail.com"
                     className="text-[#3B9ECF] hover:text-white transition-colors font-medium"
                   >
                     banyuwangitrip@gmail.com
@@ -227,7 +227,7 @@ export function Footer() {
             {/* ─── Kolom 5: WhatsApp Action Pill (lg:col-span-2) ─── */}
             <div className="lg:col-span-2 flex flex-col items-start lg:items-end justify-start pt-1">
               <a
-                href={`https://wa.me/${process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "6281234567890"}?text=Halo%20Tripture`}
+                href={`https://wa.me/${process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "6281234567890"}?text=Halo%20Banyuwangi%20Trip`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#3B9ECF] hover:bg-[#2b84b2] text-white font-bold text-xs sm:text-sm shadow-md shadow-[#3B9ECF]/20 transition-all hover:scale-102"
@@ -241,7 +241,7 @@ export function Footer() {
           {/* ─── Bottom Copyright & Social Icons Row ─── */}
           <div className="border-t border-[#274454] mt-12 pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#8299A5]">
             <p className="text-center sm:text-left">
-              © {new Date().getFullYear()} Tripture Experience. All Rights Reserved.
+              © {new Date().getFullYear()} Banyuwangi Trip. All Rights Reserved.
             </p>
 
             <div className="flex items-center gap-4 text-[#8299A5]">
@@ -284,7 +284,7 @@ export function Footer() {
         >
           <div className="bg-[#1B3A4B] text-[#E2EAF0] rounded-2xl max-w-lg w-full max-h-[80vh] flex flex-col shadow-2xl border border-[#274454] overflow-hidden">
             <div className="p-5 border-b border-[#274454] flex items-center justify-between">
-              <h3 className="font-bold text-base text-white">Ketentuan Layanan Trip Banyuwangi</h3>
+              <h3 className="font-bold text-base text-white">Ketentuan Layanan Banyuwangi Trip</h3>
               <button
                 type="button"
                 onClick={() => setActiveModal(null)}
@@ -344,7 +344,7 @@ export function Footer() {
             </div>
             <div className="p-5 overflow-y-auto space-y-3.5 text-xs text-[#E2EAF0]/90 leading-relaxed">
               <p>
-                Kami melindungi privasi data pribadi Anda saat menggunakan platform Trip Banyuwangi.
+                Kami melindungi privasi data pribadi Anda saat menggunakan platform Banyuwangi Trip.
               </p>
               <p>
                 <strong>Penggunaan Data:</strong> Data Anda (nama, email, nomor WhatsApp) hanya digunakan untuk keperluan konfirmasi pesanan, koordinasi penjemputan tur dengan pemandu, dan konfirmasi pembayaran.

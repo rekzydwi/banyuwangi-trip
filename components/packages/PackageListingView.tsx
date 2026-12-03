@@ -33,7 +33,7 @@ export function PackageListingView({
   sectionSubheading = "Pilihan paket perjalanan terbaik dengan pemandu lokal berpengalaman dan fasilitas lengkap.",
   trips,
   emptyStateTitle = "Belum Ada Paket Wisata Pada Kategori Ini",
-  emptyStateDesc = "Paket wisata untuk kategori ini sedang disiapkan oleh tim Trip Banyuwangi. Silakan periksa kategori lain atau hubungi admin via WhatsApp untuk pesanan kustom.",
+  emptyStateDesc = "Paket wisata untuk kategori ini sedang disiapkan oleh tim Banyuwangi Trip. Silakan periksa kategori lain atau hubungi admin via WhatsApp untuk pesanan kustom.",
 }: PackageListingViewProps) {
   return (
     <div className="min-h-screen flex flex-col bg-[#F3F8FA] text-[#1B3A4B]">
